@@ -45,12 +45,20 @@ function commandesDuStand($id)
         $conditions[] = "sc.statut <> 'servie'";
     }
 
-    // 4. Les plus anciennes d'abord : premier arrivé, premier servi
+    // 4. Les plus urgentes d'abord : l'heure de retrait pour une commande à emporter,
+    //    sinon l'heure de la commande (premier arrivé, premier servi).
+    //    COALESCE(a, b) = a s'il n'est pas vide, sinon b.
     $pdo = connexion();
-    $requete = $pdo->prepare('SELECT sc.id, sc.commande_id, c.numero_table, sc.statut, c.cree_le, sc.maj_le
-        FROM sous_commandes sc JOIN commandes c ON c.id = sc.commande_id
+    // LEFT JOIN clients : on garde aussi les commandes SANS compte (client_id vide → prénom NULL).
+    // RGPD (minimisation) : le stand reçoit seulement le PRÉNOM, pour appeler le client.
+    // Jamais l'e-mail : le stand n'en a pas besoin pour préparer un plat.
+    $requete = $pdo->prepare('SELECT sc.id, sc.commande_id, c.mode, c.numero_table, c.prenom_retrait, c.heure_retrait,
+            sc.statut, c.cree_le, sc.maj_le, cl.prenom AS prenom_client
+        FROM sous_commandes sc
+        JOIN commandes c ON c.id = sc.commande_id
+        LEFT JOIN clients cl ON cl.id = c.client_id
         WHERE ' . implode(' AND ', $conditions) . '
-        ORDER BY c.cree_le, sc.id');
+        ORDER BY COALESCE(c.heure_retrait, c.cree_le), sc.id');
     $requete->execute($valeurs);
 
     $tickets = [];
@@ -58,7 +66,10 @@ function commandesDuStand($id)
         $tickets[] = [
             'sous_commande_id' => (int) $sc['id'],
             'commande_id'      => (int) $sc['commande_id'],
-            'table'            => (int) $sc['numero_table'],
+            'mode'             => $sc['mode'],                    // 'table' ou 'retrait' (click & collect)
+            'table'            => numeroTable($sc['numero_table']),   // null pour une commande à emporter
+            'retrait'          => formaterRetrait($sc['prenom_retrait'], $sc['heure_retrait']),
+            'prenom_client'    => $sc['prenom_client'],   // null si commande sans compte (ou compte supprimé)
             'statut'           => $sc['statut'],
             'libelle'          => STATUTS[$sc['statut']],
             'cree_le'          => $sc['cree_le'],

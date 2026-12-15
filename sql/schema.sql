@@ -73,13 +73,18 @@ CREATE TABLE IF NOT EXISTS clients (
 CREATE TABLE IF NOT EXISTS commandes (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     code_suivi   CHAR(32) NOT NULL UNIQUE,          -- code aléatoire pour suivre sa commande sans compte
-    numero_table TINYINT UNSIGNED NOT NULL,
+    mode         ENUM('table', 'retrait') NOT NULL DEFAULT 'table',   -- à table OU à emporter (click & collect)
+    numero_table TINYINT UNSIGNED NULL,             -- NULL pour une commande à emporter
+    prenom_retrait VARCHAR(40) NULL,                -- prénom appelé au comptoir (à emporter)
+    heure_retrait  DATETIME NULL,                   -- créneau de retrait choisi (à emporter)
     total        DECIMAL(7,2) NOT NULL,
     paiement     VARCHAR(20) NOT NULL DEFAULT 'simule',
     client_id    INT UNSIGNED NULL,                 -- NULL = commande sans compte
     cree_le      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_commandes_client FOREIGN KEY (client_id) REFERENCES clients(id),
-    CONSTRAINT chk_commandes_table CHECK (numero_table BETWEEN 1 AND 100)
+    CONSTRAINT chk_commandes_mode CHECK (
+        (mode = 'table'   AND numero_table BETWEEN 1 AND 100 AND heure_retrait IS NULL)
+     OR (mode = 'retrait' AND numero_table IS NULL AND heure_retrait IS NOT NULL))
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------

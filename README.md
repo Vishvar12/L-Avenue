@@ -255,6 +255,34 @@ Règles vérifiées (sinon **400** avec un message précis) :
 - chaque `plat_id` existe et le plat est disponible (exemple : plat 205 en rupture) ;
 - chaque `quantite` est un entier entre 1 et 20.
 
+#### Commande à emporter (click & collect)
+
+Le QR code de la vitrine ouvre la page avec `?retrait=1`. À la place de `table`, on envoie `retrait` : le **prénom** appelé au comptoir et un **créneau de 15 minutes** (`HH:00`, `HH:15`, `HH:30` ou `HH:45`), le jour même, au moins 20 minutes après la commande, de 11:30 à 23:45. C'est l'heure du **serveur** qui compte (fuseau Europe/Paris).
+
+```bash
+curl -i -X POST "$API/orders" -H "Content-Type: application/json" \
+  --data '{"retrait": {"prenom": "Karim", "heure": "12:30"}, "lignes": [{"plat_id": 503, "quantite": 1}]}'
+```
+
+La réponse 201 contient `"mode": "retrait"`, `"table": null` et `"retrait": {"prenom": "Karim", "heure": "12:30"}`. Pour une commande à table, `"mode": "table"` et `"retrait": null` : les anciennes requêtes marchent sans changement.
+
+| Erreur 400 | Cas |
+|---|---|
+| `Choisis "table" (sur place) OU "retrait" (à emporter), pas les deux` | les deux champs sont envoyés |
+| `retrait.heure doit être un créneau de 15 minutes…` | ex. `12:10` |
+| `Ce créneau est trop proche…` | moins de 20 minutes, ou heure déjà passée |
+| `Créneaux possibles : de 11:30 à 23:45` | en dehors des heures d'ouverture |
+
+Base : migration `sql/migration-click-collect.sql` (colonnes `mode`, `prenom_retrait`, `heure_retrait`, `numero_table` peut être vide). À lancer **avant** de déployer le nouveau code. Minimisation RGPD : on ne demande que le prénom (ni téléphone, ni e-mail).
+
+La tablette du stand reçoit aussi `mode` et `retrait` : elle affiche « À emporter · 12:30 » et le prénom. Les tickets sont triés par urgence (`COALESCE(heure_retrait, cree_le)`).
+
+**Accès depuis l'extérieur (limite assumée)** : aujourd'hui, `app.lavenue.lan` n'est joignable que dans le réseau de L'Avenue. En production, il faudrait un nom de domaine public (ex. `lavenue.fr`), un reverse proxy en DMZ qui ne laisse passer que le 443, un certificat Let's Encrypt et une limite du nombre de commandes par adresse IP. La démo simule la commande à distance avec `?retrait=1`.
+
+### QR codes des tables
+
+`node outils/generer-qr.js` (sur le Mac) fabrique `outils/qr-tables.html` : 100 chevalets « Table N » (`/?table=N`) et un QR « À emporter » (`/?retrait=1`), à imprimer (A4, 6 par page). Bibliothèque QR de Kazuhiko Arase (MIT) dans `outils/qrcode/`. Le fichier est hors de `public/` : il n'est jamais servi.
+
 ### 5.5 Suivre sa commande (client)
 
 Le téléphone appelle cette route toutes les X secondes (polling).
@@ -318,6 +346,7 @@ curl -i "$API/stands/5/orders" -H "Authorization: Bearer $JETON"
             "sous_commande_id": 8,
             "commande_id": 3,
             "table": 12,
+            "prenom_client": "Inès",
             "statut": "recue",
             "libelle": "Reçue",
             "cree_le": "2026-12-15 17:11:16",
@@ -327,6 +356,10 @@ curl -i "$API/stands/5/orders" -H "Authorization: Bearer $JETON"
     ]
 }
 ```
+
+`prenom_client` vaut `null` si la commande a été passée **sans compte** (ou si le compte a été supprimé). Le stand reçoit seulement le **prénom**, pour appeler le client au comptoir : jamais l'e-mail (RGPD, minimisation des données).
+
+L'écran de la tablette est `public/stand.html` : le stand choisit son numéro, colle son jeton (champ masqué, gardé dans `sessionStorage`), puis voit ses tickets en 3 colonnes et les fait avancer d'un clic.
 
 ### 5.8 Changer le statut d'un ticket (stand)
 
@@ -479,5 +512,6 @@ Pour utiliser un jeton sans qu'il apparaisse à l'écran ni dans l'historique, t
 
 - Paiement **simulé** : aucune donnée bancaire n'est demandée ni stockée.
 - Bar Fizz et formules (boisson incluse) : à ajouter quand la carte sera validée.
-- Compte client : pas encore d'écran dans la maquette (les routes sont prêtes et testées).
+- Compte client : écran `public/compte.html` (connexion, inscription avec consentement, « mes données », « mes commandes », suppression). Lien « Mon compte » dans la maquette.
+- Tablette du stand : écran `public/stand.html` (remplace Postman pour la démo).
 - Maquette branchée sur l'API (`public/app.js`) : menus et filtres, envoi de la commande, suivi par polling toutes les 5 secondes.

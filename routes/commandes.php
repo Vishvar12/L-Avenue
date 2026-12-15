@@ -10,6 +10,12 @@ const TABLE_MAX    = 100;   // numéros de table de 1 à 100
 const QUANTITE_MAX = 20;    // 20 fois le même plat au maximum
 const LIGNES_MAX   = 30;    // 30 lignes au maximum dans un panier
 
+// Click & collect (commande à emporter) : créneaux de 15 minutes, le jour même
+const RETRAIT_DELAI_MIN  = 20;        // au plus tôt 20 minutes après la commande (le temps de préparer)
+const RETRAIT_PREMIER    = '11:30';   // ouverture
+const RETRAIT_DERNIER    = '23:45';   // dernier créneau avant la fermeture à minuit
+const FUSEAU             = 'Europe/Paris';
+
 // Les 4 statuts, dans l'ordre, avec leur libellé pour l'affichage
 const STATUTS = [
     'recue'          => 'Reçue',
@@ -25,6 +31,46 @@ function nomComplet($nom, $version)
         return $nom;
     }
     return $nom . ' – ' . $version;
+}
+
+// Vérifie la partie « retrait » d'une commande à emporter.
+// Attendu : { "prenom": "Karim", "heure": "12:30" }
+// Renvoie [ prénom nettoyé, date et heure complètes "2026-12-18 12:30:00" ], ou s'arrête avec une erreur 400.
+function verifierRetrait($retrait)
+{
+    if (!is_array($retrait)) {
+        erreur(400, 'retrait doit être un objet, ex. "retrait": { "prenom": "Karim", "heure": "12:30" }');
+    }
+
+    // 1. Le prénom (appelé au comptoir) : 1 à 40 caractères. Rien d'autre : ni téléphone, ni e-mail.
+    if (!isset($retrait['prenom']) || !is_string($retrait['prenom'])) {
+        erreur(400, 'retrait.prenom est obligatoire (le prénom appelé au comptoir)');
+    }
+    $prenom = trim($retrait['prenom']);
+    if (mb_strlen($prenom) < 1 || mb_strlen($prenom) > 40) {
+        erreur(400, 'retrait.prenom doit faire entre 1 et 40 caractères');
+    }
+
+    // 2. L'heure : un créneau de 15 minutes, au format HH:MM (00, 15, 30 ou 45)
+    if (!isset($retrait['heure']) || !is_string($retrait['heure'])
+        || !preg_match('#^([01][0-9]|2[0-3]):(00|15|30|45)$#', $retrait['heure'])) {
+        erreur(400, 'retrait.heure doit être un créneau de 15 minutes, ex. "12:30" ou "12:45"');
+    }
+    if ($retrait['heure'] < RETRAIT_PREMIER || $retrait['heure'] > RETRAIT_DERNIER) {
+        erreur(400, 'Créneaux possibles : de ' . RETRAIT_PREMIER . ' à ' . RETRAIT_DERNIER);
+    }
+
+    // 3. Le créneau est aujourd'hui, et au moins 20 minutes après maintenant.
+    //    C'est l'heure du SERVEUR qui compte, pas celle du téléphone (qui peut être fausse).
+    $fuseau = new DateTimeZone(FUSEAU);
+    $creneau = new DateTime('today ' . $retrait['heure'], $fuseau);
+    $auPlusTot = new DateTime('now', $fuseau);
+    $auPlusTot->modify('+' . RETRAIT_DELAI_MIN . ' minutes');
+    if ($creneau < $auPlusTot) {
+        erreur(400, 'Ce créneau est trop proche : choisis une heure après ' . $auPlusTot->format('H:i'));
+    }
+
+    return [$prenom, $creneau->format('Y-m-d H:i:s')];
 }
 
 // Les plats d'une sous-commande (utilisée par le suivi client ET par la tablette du stand)
@@ -58,13 +104,30 @@ function passerCommande()
         erreur(400, 'Corps de la requête absent ou JSON invalide');
     }
 
-    // ---------- 2. Vérifier la table ----------
-    if (!isset($donnees['table']) || !is_int($donnees['table'])) {
-        erreur(400, 'table est obligatoire et doit être un nombre entier, ex. "table": 24');
-    }
-    $table = $donnees['table'];
-    if ($table < 1 || $table > TABLE_MAX) {
-        erreur(400, 'table doit être comprise entre 1 et ' . TABLE_MAX);
+    // ---------- 2. À table OU à emporter (click & collect) ----------
+    $mode = 'table';
+    $table = null;
+    $prenomRetrait = null;
+    $heureRetrait = null;
+
+    if (isset($donnees['retrait'])) {
+        // Commande à emporter : pas de table, un prénom et un créneau
+        if (isset($donnees['table'])) {
+            erreur(400, 'Choisis "table" (sur place) OU "retrait" (à emporter), pas les deux');
+        }
+        $mode = 'retrait';
+        $retrait = verifierRetrait($donnees['retrait']);
+        $prenomRetrait = $retrait[0];
+        $heureRetrait = $retrait[1];
+    } else {
+        // Commande à table (comme avant) : le numéro vient du QR code de la table
+        if (!isset($donnees['table']) || !is_int($donnees['table'])) {
+            erreur(400, 'table est obligatoire et doit être un nombre entier, ex. "table": 24 (ou "retrait" pour emporter)');
+        }
+        $table = $donnees['table'];
+        if ($table < 1 || $table > TABLE_MAX) {
+            erreur(400, 'table doit être comprise entre 1 et ' . TABLE_MAX);
+        }
     }
 
     // ---------- 3. Vérifier la liste des lignes ----------
@@ -141,8 +204,9 @@ function passerCommande()
         // Sans compte, client_id reste NULL.
         $clientId = clientConnecte();
 
-        $requete = $pdo->prepare('INSERT INTO commandes (code_suivi, numero_table, total, paiement, client_id) VALUES (?, ?, ?, ?, ?)');
-        $requete->execute([$codeSuivi, $table, $total, 'simule', $clientId]);
+        $requete = $pdo->prepare('INSERT INTO commandes (code_suivi, mode, numero_table, prenom_retrait, heure_retrait, total, paiement, client_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        $requete->execute([$codeSuivi, $mode, $table, $prenomRetrait, $heureRetrait, $total, 'simule', $clientId]);
         $commandeId = (int) $pdo->lastInsertId();
 
         $requeteSousCommande = $pdo->prepare('INSERT INTO sous_commandes (commande_id, resto_id) VALUES (?, ?)');
@@ -180,11 +244,34 @@ function passerCommande()
         'commande_id'    => $commandeId,
         'code_suivi'     => $codeSuivi,
         'suivi'          => '/api/orders/' . $codeSuivi,
+        'mode'           => $mode,
         'table'          => $table,
+        'retrait'        => formaterRetrait($prenomRetrait, $heureRetrait),
         'total'          => $total,
         'paiement'       => 'simule',
         'sous_commandes' => $sousCommandes,
     ]);
+}
+
+// Le numéro de table en nombre, ou null pour une commande à emporter
+function numeroTable($valeur)
+{
+    if ($valeur === null) {
+        return null;
+    }
+    return (int) $valeur;
+}
+
+// La partie « retrait » des réponses : null pour une commande à table
+function formaterRetrait($prenom, $heure)
+{
+    if ($heure === null) {
+        return null;
+    }
+    return [
+        'prenom' => $prenom,
+        'heure'  => substr($heure, 11, 5),   // "2026-12-18 12:30:00" -> "12:30"
+    ];
 }
 
 // GET /api/orders/{code_suivi} : l'état de la commande, stand par stand.
@@ -195,7 +282,8 @@ function suivreCommande($codeSuivi)
     $pdo = connexion();
 
     // 1. La commande
-    $requete = $pdo->prepare('SELECT id, numero_table, total, paiement, cree_le FROM commandes WHERE code_suivi = ?');
+    $requete = $pdo->prepare('SELECT id, mode, numero_table, prenom_retrait, heure_retrait, total, paiement, cree_le
+        FROM commandes WHERE code_suivi = ?');
     $requete->execute([$codeSuivi]);
     $commande = $requete->fetch();
     if ($commande === false) {
@@ -236,7 +324,9 @@ function suivreCommande($codeSuivi)
 
     repondre(200, [
         'commande_id'    => (int) $commande['id'],
-        'table'          => (int) $commande['numero_table'],
+        'mode'           => $commande['mode'],
+        'table'          => numeroTable($commande['numero_table']),
+        'retrait'        => formaterRetrait($commande['prenom_retrait'], $commande['heure_retrait']),
         'total'          => (float) $commande['total'],
         'paiement'       => $commande['paiement'],
         'cree_le'        => $commande['cree_le'],

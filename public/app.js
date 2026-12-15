@@ -29,6 +29,42 @@ function lireTable() {
 }
 const TABLE = lireTable();
 
+// Click & collect : le QR de la vitrine ouvre la page avec ?retrait=1 (commande à emporter)
+function lireRetrait() {
+  const parametres = new URLSearchParams(window.location.search);
+  return parametres.get('retrait') === '1';
+}
+const RETRAIT = lireRetrait();
+
+// La page a-t-elle été ouverte par un QR code (?table= ou ?retrait=) ?
+function ouverteParQrCode() {
+  const parametres = new URLSearchParams(window.location.search);
+  return parametres.has('table') || parametres.has('retrait');
+}
+
+// Les créneaux de retrait possibles aujourd'hui : toutes les 15 minutes,
+// au plus tôt 20 minutes après maintenant, de 11:30 à 23:45.
+// Le serveur refait la même vérification : c'est lui qui a le dernier mot.
+function creneauxDuJour() {
+  const creneaux = [];
+  const auPlusTot = new Date(Date.now() + 20 * 60 * 1000);
+  const creneau = new Date();
+  creneau.setHours(11, 30, 0, 0);
+  const dernier = new Date();
+  dernier.setHours(23, 45, 0, 0);
+
+  while (creneau <= dernier) {
+    if (creneau >= auPlusTot) {
+      // "9" -> "09" : l'API attend toujours 2 chiffres
+      const heures = String(creneau.getHours()).padStart(2, '0');
+      const minutes = String(creneau.getMinutes()).padStart(2, '0');
+      creneaux.push(heures + ':' + minutes);
+    }
+    creneau.setMinutes(creneau.getMinutes() + 15);
+  }
+  return creneaux;
+}
+
 // L'univers de chaque resto (logo, couleurs, accroche) reste dans la maquette.
 // Les plats, eux, sont chargés depuis l'API (plats: [] au départ).
 const RESTOS = {
@@ -51,7 +87,9 @@ const etat = {
   chargement: false,  // true pendant un appel à l'API
   erreurMenu: '',     // message si l'API ne répond pas
   panier: [],         // lignes : { platId, resto, nom, regime, kcal, prot, prix, qte }
-  commande: null      // créée au paiement : { id, code, table, groupes }
+  commande: null,     // créée au paiement : { id, code, table, retrait, groupes }
+  retraitPrenom: '',  // click & collect : le prénom appelé au comptoir
+  retraitHeure: ''    // click & collect : le créneau choisi, ex. "12:30"
 };
 let minuteur = null;
 
@@ -435,10 +473,47 @@ function afficherPanier(message) {
   zone.innerHTML = '<h2 class="title cart-title">' + titre + '</h2>' + html +
     '<p class="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5v.2"/></svg>' +
     '<span>Un allergène ? Chaque plat affiche les 14 allergènes réglementaires sur sa fiche.</span></p>' +
+    blocRetrait() +
     '<div class="total"><span class="title">TOTAL</span><b>' + euros(t.total) + '</b></div>' + erreur +
     '<div class="pay"><button type="button" class="btn btn-dark" data-payer="apple">Payer avec Apple Pay</button>' +
     '<button type="button" class="btn btn-pink" data-payer="carte">Payer par carte · ' + euros(t.total) + '</button></div>' +
     '<p class="secure">Pas de compte à créer · paiement simulé</p>';
+}
+
+// Click & collect : le prénom et le créneau, affichés dans le panier (rien en mode « table »)
+function blocRetrait() {
+  if (!RETRAIT) {
+    return '';
+  }
+  const creneaux = creneauxDuJour();
+  if (creneaux.length === 0) {
+    return '<div class="retrait"><p class="item-error"><span>Plus de créneau de retrait aujourd\'hui : on ferme à minuit. À demain !</span></p></div>';
+  }
+
+  // Si le créneau gardé n'est plus possible (l'heure a passé), on prend le premier
+  if (creneaux.indexOf(etat.retraitHeure) === -1) {
+    etat.retraitHeure = creneaux[0];
+  }
+
+  let options = '';
+  for (let i = 0; i < creneaux.length; i++) {
+    let choisi = '';
+    if (creneaux[i] === etat.retraitHeure) { choisi = ' selected'; }
+    options += '<option value="' + creneaux[i] + '"' + choisi + '>' + creneaux[i] + '</option>';
+  }
+
+  // Le prénom est remis dans le champ avec la même protection que le reste (pas de HTML)
+  const prenom = document.createElement('span');
+  prenom.textContent = etat.retraitPrenom;
+
+  return '<div class="retrait">' +
+    '<p class="title retrait-titre">À emporter</p>' +
+    '<label for="retraitPrenom">Ton prénom <small>(on t\'appelle au comptoir)</small></label>' +
+    '<input type="text" id="retraitPrenom" maxlength="40" autocomplete="given-name" value="' + prenom.innerHTML.replace(/"/g, '&quot;') + '">' +
+    '<label for="retraitHeure">Heure de retrait</label>' +
+    '<select id="retraitHeure">' + options + '</select>' +
+    '<p class="muted">Ta commande est préparée pour cette heure-là, et payée en ligne.</p>' +
+  '</div>';
 }
 
 function changerQuantite(index, delta) {
@@ -458,6 +533,16 @@ function payer() {
     lignes.push({ plat_id: etat.panier[i].platId, quantite: etat.panier[i].qte });
   }
 
+  // Sur place : la table du QR code. À emporter : le prénom et le créneau.
+  let corps = { table: TABLE, lignes: lignes };
+  if (RETRAIT) {
+    if (etat.retraitPrenom.trim() === '') {
+      afficherPanier('Indique ton prénom : c\'est lui qu\'on appellera au comptoir.');
+      return;
+    }
+    corps = { retrait: { prenom: etat.retraitPrenom.trim(), heure: etat.retraitHeure }, lignes: lignes };
+  }
+
   // On bloque les boutons pendant l'envoi (évite de payer deux fois)
   const boutons = document.querySelectorAll('[data-payer]');
   for (let i = 0; i < boutons.length; i++) {
@@ -467,12 +552,12 @@ function payer() {
   fetch(API + '/orders', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ table: TABLE, lignes: lignes })
+    body: JSON.stringify(corps)
   })
     .then(lireReponse)
     .then(function (donnees) {
       // 201 : la commande est créée et découpée en une sous-commande par resto
-      etat.commande = { id: donnees.commande_id, code: donnees.code_suivi, table: donnees.table, groupes: [] };
+      etat.commande = { id: donnees.commande_id, code: donnees.code_suivi, table: donnees.table, retrait: donnees.retrait, groupes: [] };
       majGroupes(donnees.sous_commandes);
       etat.panier = [];
 
@@ -558,8 +643,15 @@ function suivre() {
 
 function afficherSuivi() {
   const c = etat.commande;
+  // Sur place : le numéro de table. À emporter : le créneau et le prénom.
+  let ou = 'table ' + c.table;
+  if (c.retrait) {
+    const prenom = document.createElement('span');
+    prenom.textContent = c.retrait.prenom;
+    ou = 'à emporter · retrait à ' + c.retrait.heure + ' au nom de ' + prenom.innerHTML;
+  }
   let html = '<h2 class="title cart-title">C\'est parti !</h2>' +
-    '<p class="muted">Commande n°' + c.id + ' · table ' + c.table + '. Garde cette page ouverte : on te prévient pour chaque resto.</p><br>';
+    '<p class="muted">Commande n°' + c.id + ' · ' + ou + '. Garde cette page ouverte : on te prévient pour chaque resto.</p><br>';
 
   for (let i = 0; i < c.groupes.length; i++) {
     const g = c.groupes[i];
@@ -738,11 +830,32 @@ document.getElementById('menuBtn').addEventListener('click', function () {
 });
 
 /* ---------- 15. Démarrage ---------- */
-document.getElementById('titreTable').textContent = 'Salut ! Tu es à la table ' + TABLE + '.';
-document.getElementById('pastilleTable').textContent = 'Table ' + TABLE;
-// Les liens « Mon compte » gardent le numéro de table, pour revenir à la bonne table ensuite
-document.getElementById('lienCompteSite').href = 'compte.html?table=' + TABLE;
-document.getElementById('lienCompteCommande').href = 'compte.html?table=' + TABLE;
+// Les liens « Mon compte » gardent le numéro de table (ou le mode à emporter), pour revenir au bon endroit
+let parametreRetour = 'table=' + TABLE;
+if (RETRAIT) {
+  parametreRetour = 'retrait=1';
+  document.getElementById('titreTable').textContent = 'Salut ! Commande à emporter.';
+  document.getElementById('pastilleTable').textContent = 'À emporter';
+} else {
+  document.getElementById('titreTable').textContent = 'Salut ! Tu es à la table ' + TABLE + '.';
+  document.getElementById('pastilleTable').textContent = 'Table ' + TABLE;
+}
+document.getElementById('lienCompteSite').href = 'compte.html?' + parametreRetour;
+document.getElementById('lienCompteCommande').href = 'compte.html?' + parametreRetour;
+
+// Ouverte par un QR code : on va directement à la commande (le client veut commander, pas lire l'accueil)
+if (ouverteParQrCode()) {
+  changerVue('order');
+}
+
+// Click & collect : on garde le prénom et le créneau en mémoire quand le client les change
+// (le panier est redessiné à chaque modification, les champs seraient sinon vidés)
+document.getElementById('cart').addEventListener('input', function (e) {
+  if (e.target.id === 'retraitPrenom') { etat.retraitPrenom = e.target.value; }
+});
+document.getElementById('cart').addEventListener('change', function (e) {
+  if (e.target.id === 'retraitHeure') { etat.retraitHeure = e.target.value; }
+});
 afficherEnseignes();
 afficherRestos();
 chargerMenu();

@@ -1,0 +1,4 @@
+Bibliothèque QR Code (JavaScript) de Kazuhiko Arase, licence MIT (voir l'en-tête de index.js).
+Copiée depuis le paquet npm « qrcode-terminal » (dossier vendor/QRCode), déjà installé sur le Mac avec Node.
+On ne réécrit pas l'algorithme QR (codes correcteurs Reed-Solomon) : on utilise une bibliothèque libre et connue.
+Utilisée uniquement par outils/generer-qr.js, sur le Mac, pour fabriquer la planche à imprimer.

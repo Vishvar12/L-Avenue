@@ -232,10 +232,22 @@ function chargerTickets() {
 // Le prénom du client, s'il a commandé avec son compte (sinon : « Sans compte »).
 // L'API n'envoie jamais l'e-mail au stand : il n'en a pas besoin (RGPD, minimisation).
 function ligneClient(ticket) {
+  // À emporter : le prénom donné pour le retrait (même sans compte)
+  if (ticket.retrait) {
+    return '<p class="ticket-client">Pour <b>' + echapper(ticket.retrait.prenom) + '</b></p>';
+  }
   if (ticket.prenom_client) {
     return '<p class="ticket-client">Pour <b>' + echapper(ticket.prenom_client) + '</b></p>';
   }
   return '<p class="ticket-client ticket-sans-compte">Sans compte</p>';
+}
+
+// Sur place : « Table 12 ». À emporter : « À emporter · 12:30 » (en rose, bien visible).
+function etiquetteOu(ticket) {
+  if (ticket.retrait) {
+    return '<span class="ticket-table ticket-emporter">À emporter · ' + echapper(ticket.retrait.heure) + '</span>';
+  }
+  return '<span class="ticket-table">Table ' + ticket.table + '</span>';
 }
 
 // Le HTML d'un ticket
@@ -249,7 +261,7 @@ function carteTicket(ticket) {
   return '<article class="ticket ticket-' + ticket.statut + '">' +
     '<div class="ticket-haut">' +
       '<span class="ticket-num">N° ' + ticket.commande_id + '</span>' +
-      '<span class="ticket-table">Table ' + ticket.table + '</span>' +
+      etiquetteOu(ticket) +
     '</div>' +
     ligneClient(ticket) +
     '<p class="ticket-heure">Reçue à ' + heure(ticket.cree_le) + '</p>' +

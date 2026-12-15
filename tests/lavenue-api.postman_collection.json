@@ -24,6 +24,10 @@
     {
       "key": "commande_id",
       "value": ""
+    },
+    {
+      "key": "creneau",
+      "value": ""
     }
   ],
   "item": [
@@ -532,6 +536,173 @@
               "type": "noauth"
             }
           }
+        },
+        {
+          "name": "3.5 Commande à emporter (click & collect) → 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Le prochain créneau de 15 min, au moins 30 min après maintenant (marge de sécurité)",
+                  "var d = new Date(Date.now() + 30 * 60 * 1000);",
+                  "var minutes = Math.ceil(d.getMinutes() / 15) * 15;",
+                  "d.setMinutes(minutes, 0, 0);",
+                  "var heure = String(d.getHours()).padStart(2, \"0\") + \":\" + String(d.getMinutes()).padStart(2, \"0\");",
+                  "var demain = d.getDate() !== new Date().getDate();",
+                  "if (demain || heure > \"23:45\") {",
+                  "    heure = \"23:45-ferme\";",
+                  "} else if (heure < \"11:30\") {",
+                  "    heure = \"11:30\";",
+                  "}",
+                  "pm.collectionVariables.set(\"creneau\", heure);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var creneau = pm.collectionVariables.get(\"creneau\");",
+                  "if (creneau === \"23:45-ferme\") {",
+                  "    // Après 23h25, il n'y a plus de créneau aujourd'hui : le serveur doit refuser",
+                  "    pm.test(\"Plus de créneau aujourd'hui → 400\", function () {",
+                  "        pm.response.to.have.status(400);",
+                  "    });",
+                  "} else {",
+                  "    pm.test(\"Code HTTP 201\", function () {",
+                  "        pm.response.to.have.status(201);",
+                  "    });",
+                  "    var reponse = pm.response.json();",
+                  "    pm.test(\"Mode retrait, sans table, avec le prénom et le créneau\", function () {",
+                  "        pm.expect(reponse.mode).to.eql(\"retrait\");",
+                  "        pm.expect(reponse.table).to.eql(null);",
+                  "        pm.expect(reponse.retrait.prenom).to.eql(\"Karim\");",
+                  "        pm.expect(reponse.retrait.heure).to.eql(creneau);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Pas de table : un prénom et un créneau de 15 min, au moins 20 min après maintenant. Le créneau est calculé avant l'envoi (script Pre-request).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"retrait\": {\n        \"prenom\": \"Karim\",\n        \"heure\": \"{{creneau}}\"\n    },\n    \"lignes\": [\n        {\n            \"plat_id\": 503,\n            \"quantite\": 1\n        }\n    ]\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "3.6 Table ET retrait → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Message d'erreur lisible\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"erreur\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Une commande est soit à table, soit à emporter, jamais les deux.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"table\": 12,\n    \"retrait\": {\n        \"prenom\": \"Karim\",\n        \"heure\": \"23:45\"\n    },\n    \"lignes\": [\n        {\n            \"plat_id\": 503,\n            \"quantite\": 1\n        }\n    ]\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "3.7 Créneau pas au quart d'heure → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Message d'erreur lisible\", function () {",
+                  "    pm.expect(pm.response.json()).to.have.property(\"erreur\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Les créneaux sont de 15 minutes : 12:10 est refusé.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"retrait\": {\n        \"prenom\": \"Karim\",\n        \"heure\": \"12:10\"\n    },\n    \"lignes\": [\n        {\n            \"plat_id\": 503,\n            \"quantite\": 1\n        }\n    ]\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
         }
       ]
     },
@@ -599,6 +770,13 @@
                   "        }",
                   "    }",
                   "    pm.expect(trouve).to.eql(true);",
+                  "});",
+                  "pm.test(\"Chaque ticket a un prenom_client (texte ou null), jamais d'e-mail\", function () {",
+                  "    var tickets = pm.response.json().tickets;",
+                  "    for (var i = 0; i < tickets.length; i++) {",
+                  "        pm.expect(tickets[i]).to.have.property(\"prenom_client\");",
+                  "        pm.expect(tickets[i]).to.not.have.property(\"email\");",
+                  "    }",
                   "});"
                 ]
               }

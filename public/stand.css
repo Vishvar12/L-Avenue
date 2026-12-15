@@ -105,3 +105,6 @@ main { padding: 20px; max-width: 1280px; margin: 0 auto; }
 .ticket-client { font-size: 20px; }
 .ticket-client b { background: var(--rose-pale); padding: 0 6px; border-radius: 4px; }
 .ticket-sans-compte { font-size: 14px; color: var(--gris-texte); font-family: var(--mono); }
+
+/* Commande à emporter : étiquette rose avec l'heure de retrait */
+.ticket-emporter { background: var(--rose); color: var(--noir); }
