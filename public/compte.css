@@ -1,0 +1,83 @@
+/* =========================================================
+   L'AVENUE · espace client (mobile first)
+   Charte : noir bitume, blanc, rose néon (toujours avec du texte noir)
+   ========================================================= */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+:root {
+  --noir: #0E0E0E;
+  --blanc: #FFFFFF;
+  --rose: #FF6FAE;
+  --rose-pale: #FFE1EE;
+  --gris: #F2F2F2;
+  --gris-texte: #555555;
+  --vert: #1F7A3D;
+  --rouge: #C4262E;
+  --police: 'Archivo', system-ui, sans-serif;
+  --mono: 'Space Mono', ui-monospace, monospace;
+  --rayon: 14px;
+}
+
+body { font-family: var(--police); background: var(--gris); color: var(--noir); font-size: 16px; line-height: 1.45; }
+button, input { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--noir); outline-offset: 3px; }
+.titre { font-weight: 900; font-stretch: 125%; line-height: 1.05; font-size: 30px; margin-bottom: 10px; }
+h2 { font-size: 18px; font-weight: 900; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+
+/* ---------- Barre du haut ---------- */
+.barre { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--noir); color: var(--blanc); }
+.barre-logo { font-weight: 900; font-stretch: 125%; font-size: 18px; text-decoration: none; min-height: 44px; display: flex; align-items: center; }
+.barre-titre { font-family: var(--mono); font-size: 13px; color: var(--rose); }
+.barre :focus-visible { outline-color: var(--rose); }
+
+.page { max-width: 560px; margin: 0 auto; padding: 24px 20px 48px; display: flex; flex-direction: column; gap: 16px; }
+.intro { margin-bottom: 16px; }
+
+/* ---------- Boutons : au moins 48 px de haut ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 22px;
+  border: 2px solid var(--noir); border-radius: 999px; font-weight: 800; cursor: pointer; background: var(--blanc); text-decoration: none; }
+.btn:hover { transform: translateY(-1px); }
+.btn-rose { background: var(--rose); color: var(--noir); }
+.btn-danger { background: var(--blanc); color: var(--rouge); border-color: var(--rouge); }
+
+/* ---------- Onglets ---------- */
+.onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--blanc); border: 2px solid var(--noir); border-radius: 999px; padding: 4px; margin-bottom: 16px; }
+.onglet { min-height: 44px; border: 0; border-radius: 999px; background: transparent; font-weight: 800; cursor: pointer; }
+.onglet[aria-pressed="true"] { background: var(--noir); color: var(--blanc); }
+
+/* ---------- Cartes et formulaires ---------- */
+.carte { background: var(--blanc); border: 2px solid var(--noir); border-radius: var(--rayon); padding: 22px; display: flex; flex-direction: column; gap: 8px; }
+.carte label { font-weight: 800; margin-top: 6px; }
+.carte input[type="email"], .carte input[type="password"], .carte input[type="text"] {
+  min-height: 50px; padding: 0 14px; border: 2px solid var(--noir); border-radius: 10px; background: var(--blanc); }
+.carte .btn { margin-top: 10px; }
+.aide { font-size: 14px; color: var(--gris-texte); font-weight: 400; }
+
+/* La case de consentement : grande zone cliquable */
+.case { display: flex; gap: 12px; align-items: flex-start; font-weight: 400 !important; background: var(--rose-pale); padding: 14px; border-radius: 10px; cursor: pointer; }
+.case input { width: 24px; height: 24px; flex-shrink: 0; margin-top: 2px; accent-color: var(--noir); }
+
+/* ---------- Messages ---------- */
+.message { padding: 14px 18px; border-radius: var(--rayon); font-weight: 700; }
+.message-ok { background: #EAF6EE; border: 2px solid var(--vert); }
+.message-erreur { background: #FDECEC; border: 2px solid var(--rouge); color: var(--rouge); }
+
+/* ---------- Mes données ---------- */
+.donnees { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; }
+.donnees dt { font-family: var(--mono); font-size: 13px; color: var(--gris-texte); padding-top: 2px; }
+.donnees dd { font-weight: 700; word-break: break-all; }
+
+/* ---------- Mes commandes ---------- */
+.compteur { display: inline-flex; min-width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 999px;
+  background: var(--noir); color: var(--blanc); font-size: 14px; padding: 0 8px; }
+.commandes { list-style: none; display: flex; flex-direction: column; }
+.commande { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid #DDD; }
+.commande:first-child { border-top: 0; }
+.commande-num { font-weight: 900; font-stretch: 125%; }
+.vide { color: var(--gris-texte); font-style: italic; }
+
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.carte-danger { border-color: var(--rouge); }

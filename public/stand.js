@@ -229,6 +229,15 @@ function chargerTickets() {
 
 /* ---------- 6. Afficher les tickets ---------- */
 
+// Le prénom du client, s'il a commandé avec son compte (sinon : « Sans compte »).
+// L'API n'envoie jamais l'e-mail au stand : il n'en a pas besoin (RGPD, minimisation).
+function ligneClient(ticket) {
+  if (ticket.prenom_client) {
+    return '<p class="ticket-client">Pour <b>' + echapper(ticket.prenom_client) + '</b></p>';
+  }
+  return '<p class="ticket-client ticket-sans-compte">Sans compte</p>';
+}
+
 // Le HTML d'un ticket
 function carteTicket(ticket) {
   let lignes = '';
@@ -242,6 +251,7 @@ function carteTicket(ticket) {
       '<span class="ticket-num">N° ' + ticket.commande_id + '</span>' +
       '<span class="ticket-table">Table ' + ticket.table + '</span>' +
     '</div>' +
+    ligneClient(ticket) +
     '<p class="ticket-heure">Reçue à ' + heure(ticket.cree_le) + '</p>' +
     '<ul class="ticket-lignes">' + lignes + '</ul>' +
     '<button type="button" class="btn btn-avancer" data-commande="' + ticket.commande_id +

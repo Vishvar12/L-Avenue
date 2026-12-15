@@ -346,3 +346,6 @@ body.wire .cartbar b { color: #fff; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; }
 }
+
+/* Lien « Mon compte » dans la barre de commande : même look que la pastille Table */
+a.pill { text-decoration: none; display: inline-flex; align-items: center; min-height: 32px; }

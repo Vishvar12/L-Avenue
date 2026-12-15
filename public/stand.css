@@ -100,3 +100,8 @@ main { padding: 20px; max-width: 1280px; margin: 0 auto; }
 .api-ok::after { content: '  ✓'; color: #7BE3A0; }
 .api-erreur { color: #FF9AA0; }
 .api-json { font-family: var(--mono); font-size: 13px; max-height: 260px; overflow: auto; background: #1C1C1C; padding: 12px; border-radius: 8px; white-space: pre-wrap; }
+
+/* ---------- Le prénom du client sur le ticket ---------- */
+.ticket-client { font-size: 20px; }
+.ticket-client b { background: var(--rose-pale); padding: 0 6px; border-radius: 4px; }
+.ticket-sans-compte { font-size: 14px; color: var(--gris-texte); font-family: var(--mono); }

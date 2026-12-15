@@ -740,6 +740,9 @@ document.getElementById('menuBtn').addEventListener('click', function () {
 /* ---------- 15. Démarrage ---------- */
 document.getElementById('titreTable').textContent = 'Salut ! Tu es à la table ' + TABLE + '.';
 document.getElementById('pastilleTable').textContent = 'Table ' + TABLE;
+// Les liens « Mon compte » gardent le numéro de table, pour revenir à la bonne table ensuite
+document.getElementById('lienCompteSite').href = 'compte.html?table=' + TABLE;
+document.getElementById('lienCompteCommande').href = 'compte.html?table=' + TABLE;
 afficherEnseignes();
 afficherRestos();
 chargerMenu();
