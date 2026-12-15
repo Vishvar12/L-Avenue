@@ -1,0 +1,1418 @@
+{
+  "info": {
+    "name": "L'Avenue · API de commande",
+    "description": "Tests de l'API REST de L'Avenue (partiel B2 La Cantoch).\n\nVariables de la collection :\n- base : adresse de l'API. MAMP = http://localhost:8888/lavenue/public/api/index.php ; serveur = https://app.lavenue.lan/api\n- stand_id : le stand testé (5 = Fika)\n- jeton_stand : le jeton Bearer de ce stand. À mettre UNIQUEMENT dans la « Current value » (jamais exportée).\n- code_suivi et commande_id : remplis automatiquement par la requête « Passer une commande ».\n\nLancer les requêtes dans l'ordre (Run collection) : la commande créée en 3.1 sert aux requêtes suivantes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:8888/lavenue/public/api/index.php"
+    },
+    {
+      "key": "stand_id",
+      "value": "5"
+    },
+    {
+      "key": "jeton_stand",
+      "value": ""
+    },
+    {
+      "key": "code_suivi",
+      "value": ""
+    },
+    {
+      "key": "commande_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Stands (public)",
+      "item": [
+        {
+          "name": "1.1 Liste des stands",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});",
+                  "pm.test(\"5 stands\", function () {",
+                  "    pm.expect(pm.response.json().nombre).to.eql(5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/stands",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "stands"
+              ]
+            },
+            "description": "Les 5 stands de L'Avenue.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.2 Menu d'un stand (Braises)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});",
+                  "pm.test(\"Tous les plats sont du stand 2\", function () {",
+                  "    var plats = pm.response.json().plats;",
+                  "    for (var i = 0; i < plats.length; i++) {",
+                  "        pm.expect(plats[i].stand_id).to.eql(2);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/stands/2/menu",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "stands",
+                "2",
+                "menu"
+              ]
+            },
+            "description": "La carte complète du stand 2, plats en rupture compris.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.3 Menu d'un stand inconnu → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/stands/9/menu",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "stands",
+                "9",
+                "menu"
+              ]
+            },
+            "description": "Le stand 9 n'existe pas.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Menus et filtres (public)",
+      "item": [
+        {
+          "name": "2.1 Vegan à 10 € maximum",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});",
+                  "pm.test(\"Chaque plat est vegan et coûte 10 € au plus\", function () {",
+                  "    var plats = pm.response.json().plats;",
+                  "    pm.expect(plats.length).to.be.above(0);",
+                  "    for (var i = 0; i < plats.length; i++) {",
+                  "        pm.expect(plats[i].labels).to.include(\"vegan\");",
+                  "        pm.expect(plats[i].prix).to.be.at.most(10);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/menus?label=vegan&max_price=10",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "menus"
+              ],
+              "query": [
+                {
+                  "key": "label",
+                  "value": "vegan"
+                },
+                {
+                  "key": "max_price",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Filtre utilisé par la maquette.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "2.2 Sans gluten chez L'Escale",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/menus?label=sans_gluten&stand=3",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "menus"
+              ],
+              "query": [
+                {
+                  "key": "label",
+                  "value": "sans_gluten"
+                },
+                {
+                  "key": "stand",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": "Les plats sans gluten de L'Escale.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "2.3 Label inconnu → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/menus?label=pizza",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "menus"
+              ],
+              "query": [
+                {
+                  "key": "label",
+                  "value": "pizza"
+                }
+              ]
+            },
+            "description": "Erreur du client : label invalide.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "2.4 Prix non numérique → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/menus?max_price=abc",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "menus"
+              ],
+              "query": [
+                {
+                  "key": "max_price",
+                  "value": "abc"
+                }
+              ]
+            },
+            "description": "Erreur du client : max_price invalide.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Commandes (client, sans compte)",
+      "item": [
+        {
+          "name": "3.1 Passer une commande (Yoru + Fika)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});",
+                  "var reponse = pm.response.json();",
+                  "pm.test(\"Découpée en 2 sous-commandes (une par stand)\", function () {",
+                  "    pm.expect(reponse.sous_commandes.length).to.eql(2);",
+                  "});",
+                  "pm.test(\"Total calculé par le serveur : 8,90 + 2 × 3,50 = 15,90\", function () {",
+                  "    pm.expect(reponse.total).to.eql(15.9);",
+                  "});",
+                  "// On garde le code et le numéro pour les requêtes suivantes",
+                  "pm.collectionVariables.set(\"code_suivi\", reponse.code_suivi);",
+                  "pm.collectionVariables.set(\"commande_id\", reponse.commande_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Un panier, deux stands, un paiement simulé. Enregistre code_suivi et commande_id pour la suite.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"table\": 12,\n    \"lignes\": [\n        {\n            \"plat_id\": 129,\n            \"quantite\": 1\n        },\n        {\n            \"plat_id\": 503,\n            \"quantite\": 2\n        }\n    ]\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "3.2 Plat en rupture → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Le Double Halloumi (205) est en rupture.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"table\": 12,\n    \"lignes\": [\n        {\n            \"plat_id\": 205,\n            \"quantite\": 1\n        }\n    ]\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "3.3 JSON invalide → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Le corps n'est pas du JSON.",
+            "body": {
+              "mode": "raw",
+              "raw": "ceci n'est pas du JSON"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "3.4 Suivre sa commande",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});",
+                  "pm.test(\"Tous les tickets sont « reçue » au départ\", function () {",
+                  "    var tickets = pm.response.json().sous_commandes;",
+                  "    for (var i = 0; i < tickets.length; i++) {",
+                  "        pm.expect(tickets[i].statut).to.eql(\"recue\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/orders/{{code_suivi}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders",
+                "{{code_suivi}}"
+              ]
+            },
+            "description": "Ce que le téléphone du client appelle toutes les X secondes (polling).",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Stand (privé, jeton Bearer)",
+      "item": [
+        {
+          "name": "4.1 Commandes du stand SANS jeton → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/stands/{{stand_id}}/orders",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "stands",
+                "{{stand_id}}",
+                "orders"
+              ]
+            },
+            "description": "Pas d'en-tête Authorization.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "4.2 Commandes du stand",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});",
+                  "pm.test(\"Le ticket de la nouvelle commande est présent\", function () {",
+                  "    var tickets = pm.response.json().tickets;",
+                  "    var trouve = false;",
+                  "    for (var i = 0; i < tickets.length; i++) {",
+                  "        if (tickets[i].commande_id == pm.collectionVariables.get(\"commande_id\")) {",
+                  "            trouve = true;",
+                  "        }",
+                  "    }",
+                  "    pm.expect(trouve).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/stands/{{stand_id}}/orders",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "stands",
+                "{{stand_id}}",
+                "orders"
+              ]
+            },
+            "description": "La tablette du stand récupère ses tickets.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jeton_stand}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.3 Commandes d'un AUTRE stand → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/stands/1/orders",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "stands",
+                "1",
+                "orders"
+              ]
+            },
+            "description": "Le jeton du stand 5 ne donne pas accès au stand 1.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jeton_stand}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.4 Statut → en préparation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders/{{commande_id}}/status",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders",
+                "{{commande_id}}",
+                "status"
+              ]
+            },
+            "description": "Reçue → en préparation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"statut\": \"en_preparation\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jeton_stand}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.5 Retour en arrière → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders/{{commande_id}}/status",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders",
+                "{{commande_id}}",
+                "status"
+              ]
+            },
+            "description": "En préparation → reçue est interdit.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"statut\": \"recue\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jeton_stand}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.6 Statut → prête (alerte client)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});",
+                  "pm.test(\"alerte_client vaut true\", function () {",
+                  "    pm.expect(pm.response.json().alerte_client).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders/{{commande_id}}/status",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders",
+                "{{commande_id}}",
+                "status"
+              ]
+            },
+            "description": "Le passage à « prête » déclenche l'alerte client.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"statut\": \"prete\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jeton_stand}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.7 Le client voit « prête »",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});",
+                  "pm.test(\"Au moins un ticket prêt\", function () {",
+                  "    pm.expect(pm.response.json().nombre_pretes).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/orders/{{code_suivi}}",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders",
+                "{{code_suivi}}"
+              ]
+            },
+            "description": "Le téléphone du client reçoit l'alerte au prochain appel.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "4.8 Statut → servie",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders/{{commande_id}}/status",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders",
+                "{{commande_id}}",
+                "status"
+              ]
+            },
+            "description": "Prête → servie.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"statut\": \"servie\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{jeton_stand}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Compte client facultatif (bonus RGPD)",
+      "description": "Compte FACULTATIF : on peut toujours commander sans. Session PHP (cookie HttpOnly), mot de passe haché, consentement daté, suppression = anonymisation.",
+      "item": [
+        {
+          "name": "5.1 Inscription SANS consentement → 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Compte de TEST jetable : e-mail et mot de passe tirés au hasard à chaque lancement.",
+                  "// Ils ne sont écrits nulle part dans le fichier, et effacés à la fin du dossier (5.10).",
+                  "function auHasard(longueur) {",
+                  "    var lettres = \"abcdefghijkmnpqrstuvwxyz23456789\";",
+                  "    var texte = \"\";",
+                  "    for (var i = 0; i < longueur; i++) {",
+                  "        texte += lettres.charAt(Math.floor(Math.random() * lettres.length));",
+                  "    }",
+                  "    return texte;",
+                  "}",
+                  "pm.collectionVariables.set(\"client_email\", \"test-\" + auHasard(8) + \"@exemple.fr\");",
+                  "pm.collectionVariables.set(\"client_mdp\", auHasard(16));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Le message parle du consentement\", function () {",
+                  "    pm.expect(pm.response.json().erreur).to.include(\"consentement\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/clients",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "clients"
+              ]
+            },
+            "description": "Sans \"consentement\": true, pas de compte (RGPD).",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{client_email}}\",\n    \"prenom\": \"Inès\",\n    \"mot_de_passe\": \"{{client_mdp}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "5.2 Inscription → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Le mot de passe n'est jamais renvoyé\", function () {",
+                  "    pm.expect(pm.response.json().client).to.not.have.property(\"mot_de_passe\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/clients",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "clients"
+              ]
+            },
+            "description": "Crée le compte et connecte le client (cookie de session).",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{client_email}}\",\n    \"prenom\": \"Inès\",\n    \"mot_de_passe\": \"{{client_mdp}}\",\n    \"consentement\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "5.3 Même e-mail → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/clients",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "clients"
+              ]
+            },
+            "description": "Un seul compte par e-mail.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{client_email}}\",\n    \"prenom\": \"Inès\",\n    \"mot_de_passe\": \"{{client_mdp}}\",\n    \"consentement\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "5.4 Commande connectée → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "La commande va dans l'historique du compte.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"table\": 7,\n    \"lignes\": [\n        {\n            \"plat_id\": 501,\n            \"quantite\": 1\n        }\n    ]\n}"
+            }
+          }
+        },
+        {
+          "name": "5.5 Mes données (droit d'accès) → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"La commande est dans l'historique\", function () {",
+                  "    pm.expect(pm.response.json().nombre_commandes).to.eql(1);",
+                  "});",
+                  "pm.test(\"La date du consentement est enregistrée\", function () {",
+                  "    pm.expect(pm.response.json().client.consentement_le).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/clients/moi",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "clients",
+                "moi"
+              ]
+            },
+            "description": "Tout ce que L'Avenue garde sur ce client.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "5.6 Déconnexion → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/clients/deconnexion",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "clients",
+                "deconnexion"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "5.7 Mes données sans session → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/clients/moi",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "clients",
+                "moi"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "5.8 Mauvais mot de passe → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Message identique e-mail inconnu / mot de passe faux\", function () {",
+                  "    pm.expect(pm.response.json().erreur).to.eql(\"E-mail ou mot de passe incorrect\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/clients/connexion",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "clients",
+                "connexion"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{client_email}}\",\n    \"mot_de_passe\": \"pas-le-bon-mot-de-passe\"\n}"
+            }
+          }
+        },
+        {
+          "name": "5.9 Connexion → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/clients/connexion",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "clients",
+                "connexion"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{client_email}}\",\n    \"mot_de_passe\": \"{{client_mdp}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "5.10 Supprimer mon compte (droit à l'effacement) → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/clients/moi",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "clients",
+                "moi"
+              ]
+            },
+            "description": "Anonymisation : e-mail, prénom et mot de passe effacés ; les commandes restent sans nom.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "5.11 Reconnexion après suppression → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "// Fin du test : on efface le compte de test des variables",
+                  "pm.collectionVariables.unset(\"client_email\");",
+                  "pm.collectionVariables.unset(\"client_mdp\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/clients/connexion",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "clients",
+                "connexion"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{client_email}}\",\n    \"mot_de_passe\": \"{{client_mdp}}\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

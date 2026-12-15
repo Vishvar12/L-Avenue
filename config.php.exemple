@@ -1,0 +1,14 @@
+<?php
+// Modèle de configuration. À copier en config.php (même dossier), puis remplacer les CHANGE_MOI_...
+// config.php est HORS de public/ : le navigateur ne peut jamais l'ouvrir.
+// config.php ne doit jamais être rendu, ni envoyé sur Git (voir .gitignore).
+//
+// Sur le serveur : /var/www/lavenue/config.php existe déjà (db_name, db_user, db_pass).
+// db_host et db_port sont facultatifs : sans eux, on se connecte en local sur le port par défaut.
+return [
+    'db_host' => '127.0.0.1',            // MAMP
+    'db_port' => '8889',                 // port MySQL de MAMP (à enlever sur le serveur)
+    'db_name' => 'lavenue',
+    'db_user' => 'CHANGE_MOI_UTILISATEUR',
+    'db_pass' => 'CHANGE_MOI_MOT_DE_PASSE',
+];

@@ -1,0 +1,5 @@
+# Pour MAMP (Apache + FastCGI) uniquement : Apache ne transmet pas l'en-tête
+# « Authorization » à PHP. Cette ligne le recopie dans une variable que PHP peut lire
+# ($_SERVER['REDIRECT_HTTP_AUTHORIZATION']).
+# Sur le serveur, Nginx ignore ce fichier (et interdit les fichiers cachés) : il transmet l'en-tête tout seul.
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
