@@ -53,7 +53,7 @@ lavenue/
 │   ├── schema.sql          base + 7 tables
 │   └── donnees.sql         95 versions de plats tirées des menus des 5 stands
 └── tests/
-    └── lavenue-api.postman_collection.json   19 requêtes, 47 tests automatiques
+    └── lavenue-api.postman_collection.json   34 requêtes, 74 tests automatiques
 ```
 
 ---
@@ -509,6 +509,8 @@ curl -i "$API/ready"
 Résultat obtenu le 15/12/2026, en local puis sur le serveur : **19 requêtes, 47 tests réussis, 0 échec** (dossiers 1 à 4).
 
 Avec le dossier 5, sur le serveur le 15/12/2026 : **30 requêtes, 63 tests réussis, 0 échec**.
+
+Avec le click & collect et l'écran de la salle (test 4.8), sur le serveur le 16/12/2026 : **34 requêtes, 74 tests réussis, 0 échec**.
 
 Le dossier **5. Compte client** (11 requêtes) crée un compte de test jetable : son e-mail et son mot de passe sont tirés au hasard au lancement, puis effacés des variables à la fin. Il ne contient aucun vrai mot de passe.
 
