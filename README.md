@@ -475,6 +475,7 @@ curl -i "$API/ready"
 
 - Route **publique**, sans jeton : elle ne renvoie que le **numéro de commande** et le **stand**. Jamais de prénom, de table ni de plat (minimisation RGPD).
 - Seulement les commandes **du jour** (`cree_le >= CURDATE()`), 60 tickets au maximum, les plus récents d'abord.
+- La colonne `en_preparation` regroupe les tickets **reçus** et **en préparation** : dès qu'il a payé, le client voit son numéro à l'écran.
 - Une commande avec 2 stands apparaît 2 fois (un ticket par stand) : le client sait à quels comptoirs aller.
 - Sur l'écran, un numéro qui vient de passer à « prêt » clignote 3 fois (pas d'animation si le système demande de réduire les animations).
 

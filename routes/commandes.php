@@ -392,6 +392,8 @@ function changerStatut($commandeId)
 // ---------------------------------------------------------
 // GET /api/ready : le grand écran de la salle (route publique)
 // Il affiche les numéros « en préparation » et « prêts » du jour.
+// Côté client, une commande « reçue » est déjà en cours : elle va dans « en préparation »
+// (sinon le client ne voit pas son numéro tant que le stand n'a pas cliqué).
 // Minimisation des données : SEULEMENT le numéro et le stand,
 // jamais le prénom, la table ni les plats.
 // ---------------------------------------------------------
@@ -399,14 +401,14 @@ function ecranSalle()
 {
     $pdo = connexion();
 
-    // Une seule requête : les tickets du jour qui ne sont pas encore servis.
+    // Une seule requête : les tickets du jour qui ne sont pas encore servis (reçus, en préparation, prêts).
     // CURDATE() = aujourd'hui à 0 h : les vieux tickets oubliés n'apparaissent pas.
     // Les plus récents d'abord (maj_le = heure du dernier changement de statut).
     $requete = $pdo->prepare("SELECT sc.commande_id, sc.statut, r.id AS stand_id, r.nom AS stand
         FROM sous_commandes sc
         JOIN restos r ON r.id = sc.resto_id
         JOIN commandes c ON c.id = sc.commande_id
-        WHERE sc.statut IN ('en_preparation', 'prete')
+        WHERE sc.statut IN ('recue', 'en_preparation', 'prete')
           AND c.cree_le >= CURDATE()
         ORDER BY sc.maj_le DESC
         LIMIT 60");
