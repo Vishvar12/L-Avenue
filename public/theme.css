@@ -37,15 +37,20 @@
 .t-escale  { --fond: #0F5A66; --encre: #F2ECDF; --accent: #E2B13C; --doux: #0B4B55; --btn: #E2B13C; --btn-txt: #0B3B43; --police: 'Instrument Serif', serif; --police-accent: 'Space Mono', monospace; }
 .t-spot    { --fond: #1A365D; --encre: #FFFFFF; --accent: #63C4F5; --doux: #22436F; --btn: #63C4F5; --btn-txt: #1A365D; --police: 'Outfit', sans-serif; --police-accent: 'DM Mono', monospace; }
 .t-fika    { --fond: #FFF7E8; --encre: #5A3825; --accent: #F6D365; --doux: #FBEBC4; --btn: #F6D365; --btn-txt: #5A3825; --police: 'Fraunces', serif; --police-accent: 'Caveat', cursive; }
+/* Fizz, le bar central : vert citron, texte bleu nuit, Archivo (charte « services communs ») */
+.t-fizz    { --fond: #B6E03C; --encre: #1F2937; --accent: #1F2937; --doux: #D3EC8A; --btn: #1F2937; --btn-txt: #FFFFFF; --police: 'Archivo', sans-serif; --police-accent: 'IBM Plex Mono', monospace; }
 
 /* Le nom d'un stand écrit dans la police de sa charte */
 .nom-stand { font-family: var(--police); font-weight: 900; line-height: .95; }
 .t-escale .nom-stand { font-style: italic; font-weight: 400; }
 .t-fika .nom-stand { font-variation-settings: 'SOFT' 100, 'opsz' 144; }
+.t-fizz .nom-stand { font-stretch: 125%; text-transform: uppercase; }
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 90px; }
+/* Les liens de la barre (#restos, #vote…) font glisser la page au lieu de sauter (sauf si on demande moins d'animations) */
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body {
   margin: 0;
   font-family: var(--texte);
@@ -59,8 +64,11 @@ img, svg { display: block; max-width: 100%; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: inherit; }
+p, li { text-wrap: pretty; }  /* évite un mot seul en fin de paragraphe */
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; border-radius: 6px; }
+/* Anneau de focus en bleu nuit (le rose sur blanc ne fait que 2,8:1) ; dans un stand, il prend la couleur du texte du stand */
+:focus-visible { outline: 3px solid var(--nuit); outline-offset: 3px; border-radius: 6px; }
+:is(.t-yoru, .t-braises, .t-escale, .t-spot, .t-fika, .t-fizz) :focus-visible { outline-color: var(--encre); }
 ::selection { background: var(--rose); color: var(--nuit); }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -169,16 +177,25 @@ svg.pi { width: 13px; height: 12px; }
   gap: 12px;
   max-width: calc(100vw - 32px);
   padding: 14px 20px 14px 14px;
-  border-radius: 999px;
+  border-radius: 20px;
   background: var(--nuit);
   color: #fff;
   font-weight: 700;
+  line-height: 1.35;
   box-shadow: 0 18px 40px rgba(31, 41, 55, .28);
   transform: translateX(-50%);
   animation: toast-entre .5s var(--ressort);
 }
 .toast .ok { width: 28px; height: 28px; border-radius: 50%; background: var(--rose); color: var(--nuit); display: grid; place-items: center; flex: none; }
 @keyframes toast-entre { from { opacity: 0; transform: translate(-50%, 30px) scale(.9); } }
+/* Sur mobile, le toast passe au-dessus de la barre « Voir le panier » */
+@media (max-width: 899px) { .toast { bottom: 86px; width: min(92vw, 420px); } }
+
+/* Pictos « sans gluten » et « fait maison » (kit des chartes) : le SVG sert de masque,
+   le picto prend la couleur du texte (lisible sur tous les fonds des stands) */
+.pictos-plat { display: inline-flex; align-items: center; gap: 6px; vertical-align: -2px; }
+.pi-masque { display: inline-block; width: 17px; height: 17px; flex: none; background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+.pi-feuille { width: auto; height: 14px; }
 
 /* ---------- Mouvement réduit : on coupe les animations ---------- */
 @media (prefers-reduced-motion: reduce) {

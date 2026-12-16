@@ -84,6 +84,11 @@ try {
         supprimerCompte();
     }
 
+    // POST /api/clients/moi/commandes : rattacher une commande passée sans compte
+    if ($methode === 'POST' && $chemin === '/clients/moi/commandes') {
+        rattacherCommande();
+    }
+
     // Aucune route ne correspond : 404
     erreur(404, 'Route inconnue : ' . $methode . ' ' . $chemin);
 } catch (Throwable $e) {

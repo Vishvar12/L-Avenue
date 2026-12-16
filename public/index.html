@@ -4,15 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>L'Avenue · Le food court healthy &amp; veggie à Melun</title>
-  <meta name="description" content="5 stands, un bar sans alcool et 400 places à 2 min de la gare de Melun. Viande, veggie ou vegan : commande depuis ta table ou à emporter.">
+  <meta name="description" content="5 stands, un bar sans alcool et 400 places à deux pas de la gare de Melun. Viande, veggie ou vegan : commande depuis ta table ou en click &amp; collect.">
   <meta name="theme-color" content="#F16FAA">
   <link rel="icon" href="kit/00-LAvenue/lavenue-logo-rose.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600;700&family=Unbounded:wght@700;900&family=Courier+Prime:wght@400;700&family=Big+Shoulders+Display:wght@700;900&family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&family=Outfit:wght@600;900&family=DM+Mono:wght@500&family=Fraunces:opsz,wght,SOFT@9..144,600..900,0..100&family=Caveat:wght@600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="theme.css">
-  <link rel="stylesheet" href="hero.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="fonts/fonts.css?v=12">
+  <link rel="stylesheet" href="theme.css?v=12">
+  <link rel="stylesheet" href="hero.css?v=12">
+  <link rel="stylesheet" href="style.css?v=12">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -27,7 +25,7 @@
         <img id="avLogoBlanc" src="kit/00-LAvenue/lavenue-logo-blanc.svg" alt="" style="opacity:0">
       </a>
       <nav class="tb-nav" id="nav" aria-label="Navigation principale">
-        <a href="#restos">Les restos</a>
+        <a href="#restos">Les stands</a>
         <a href="#vote">Le vote</a>
         <a href="#comment">Comment ça marche</a>
         <a href="#infos">Infos</a>
@@ -62,6 +60,10 @@
           <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h20M16 6l8 8-8 8"/></svg>
         </button>
         <div class="av-progress av-rise" aria-hidden="true"><span id="avProgress"></span></div>
+        <button type="button" class="av-pause av-rise" id="avPause" aria-pressed="false" aria-label="Mettre en pause le défilement des univers">
+          <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          <svg class="i-lecture" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>
+        </button>
       </div>
     </section>
 
@@ -76,14 +78,14 @@
 
       <!-- Le manifeste : les mots s'allument au fil du défilement -->
       <section class="manifeste" aria-label="L'Avenue en quelques mots">
-        <p class="manifeste-texte" id="manifeste">5 restos, 400 places, à 2 min de la gare de Melun. Chaque plat en viande, veggie ou vegan, commandé depuis ta table.</p>
+        <p class="manifeste-texte" id="manifeste">5 stands et un bar, 400 places, à deux pas de la gare de Melun. Chaque plat en viande, veggie ou vegan, commandé depuis ta table.</p>
       </section>
 
-      <!-- ============ LES 5 RESTOS : toute la carte, servie par l'API ============ -->
+      <!-- ============ LES 5 STANDS + LE BAR FIZZ : toute la carte, servie par l'API ============ -->
       <section class="restos" id="restos" aria-labelledby="titre-restos">
         <div class="restos-tete">
-          <h2 class="titre-av titre-geant" id="titre-restos"><span class="ligne-mot">Une avenue,</span> <span class="ligne-mot">5 restos.</span></h2>
-          <p class="restos-intro">Comme dans une vraie rue, chaque resto garde son nom, son style et sa carte. Ajoute des plats de plusieurs stands : un seul panier, un seul paiement.</p>
+          <h2 class="titre-av titre-geant" id="titre-restos"><span class="ligne-mot">Une avenue,</span> <span class="ligne-mot">5 stands.</span></h2>
+          <p class="restos-intro">Comme dans une vraie rue, chaque stand garde son nom, son style et sa carte. Au centre, le bar Fizz. Ajoute des plats de plusieurs stands : un seul panier, un seul paiement, et −2 € avec la Formule L'Avenue (un plat + une boisson ou un dessert d'un autre stand).</p>
         </div>
 
         <!-- Raccourcis vers chaque stand + filtres (collants en haut pendant la lecture des cartes) -->
@@ -115,18 +117,18 @@
             </li>
             <li class="etape" data-ecran="1">
               <span class="etape-num" aria-hidden="true">2</span>
-              <h3>Choisis dans les 5 restos</h3>
-              <p>Un ramen chez Yoru, un smash chez Braises, un kanelbulle chez Fika : un seul panier, un seul paiement.</p>
+              <h3>Choisis dans les 5 stands</h3>
+              <p>Un ramen chez Yoru, un smash chez Braises, un roulé à la cannelle chez Fika : un seul panier, un seul paiement.</p>
             </li>
             <li class="etape" data-ecran="2">
               <span class="etape-num" aria-hidden="true">3</span>
               <h3>On te prévient quand c'est prêt</h3>
-              <p>Une alerte par resto, avec ton numéro. Tu vas chercher ton plateau au stand, sans faire la queue.</p>
+              <p>Une alerte par stand, avec ton numéro de commande. Tu vas chercher ton plateau au comptoir du stand, sans faire la queue.</p>
             </li>
           </ol>
           <div class="comment-boutons">
             <button type="button" class="bouton bouton-rose" data-goto="order">Essayer la commande à table</button>
-            <a href="?retrait=1" class="bouton bouton-contour">À emporter (click &amp; collect)</a>
+            <a href="?retrait=1" class="bouton bouton-contour">Commander en click &amp; collect</a>
           </div>
         </div>
 
@@ -135,24 +137,24 @@
             <div class="tel-encoche"></div>
             <div class="tel-ecran" id="telEcran" data-ecran="0">
               <div class="tel-vue tel-qr">
-                <p class="tel-mini">Table 24</p>
+                <p class="tel-mini">Ta table</p>
                 <div class="tel-cadre"><span></span><span></span><span></span><span></span><i class="tel-laser"></i>
                   <svg viewBox="0 0 21 21" class="tel-code"><path d="M1 1h7v7H1zM13 1h7v7h-7zM1 13h7v7H1zM3 3h3v3H3zM15 3h3v3h-3zM3 15h3v3H3zM10 1h2v2h-2zM10 5h2v4h-2zM13 10h3v2h-3zM18 10h2v5h-2zM10 13h3v3h-3zM14 17h2v3h-2zM10 18h2v2h-2zM1 10h4v2H1zM6 10h2v2H6z" fill="currentColor"/></svg>
                 </div>
                 <p class="tel-legende">Vise le QR code</p>
               </div>
               <div class="tel-vue tel-menu">
-                <p class="tel-mini">Ton panier · 3 restos</p>
-                <div class="tel-ligne t-yoru"><b>Yoru</b><span>Ramen shoyu</span></div>
+                <p class="tel-mini">Ton panier · 3 stands</p>
+                <div class="tel-ligne t-yoru"><b>Yoru</b><span>Ramen tonkotsu</span></div>
                 <div class="tel-ligne t-braises"><b>Braises</b><span>Le Classique</span></div>
-                <div class="tel-ligne t-fika"><b>Fika</b><span>Kanelbulle</span></div>
+                <div class="tel-ligne t-fika"><b>Fika</b><span>Le Roulé à la cannelle</span></div>
                 <div class="tel-payer">Payer · 1 paiement</div>
               </div>
               <div class="tel-vue tel-pret">
                 <div class="tel-cloche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></div>
                 <p class="tel-gros">C'est prêt !</p>
                 <p class="tel-mini">N°1 · Yoru</p>
-                <div class="tel-ticket">N°248</div>
+                <div class="tel-ticket">Commande 248</div>
               </div>
             </div>
           </div>
@@ -164,14 +166,18 @@
         <div class="vote-in">
           <div class="vote-gauche">
             <img src="kit/03-LEscale/lescale-embleme.svg" alt="" class="vote-globe" width="96" height="96">
-            <p class="etiquette vote-etiquette">Le vol du mois · N°3 L'Escale</p>
             <h2 class="vote-titre nom-stand" id="titre-vote">Tu choisis la cuisine de mai.</h2>
-            <p class="vote-texte">Vote du 17 au 24 avril. Le pays gagnant arrive le 1er mai.</p>
+            <p class="vote-texte">N°3 L'Escale, la cuisine votée. Vote du 3 au 16 avril dans l'appli L'Avenue : le pays gagnant arrive le 1er mai.</p>
+            <ul class="journal" aria-label="Journal de bord de L'Escale">
+              <li><span class="journal-vol">ESC 01</span> Mexique · avril 2027 · premier voyage choisi par l'équipe</li>
+              <li><span class="journal-vol">ESC 02</span> Mai 2027 · voté du 3 au 16 avril dans l'appli</li>
+            </ul>
+            <p class="vote-demo">Démo : le vote ouvre le 3 avril, ton choix n'est pas encore enregistré.</p>
           </div>
           <ul class="vote-liste" id="voteSite">
-            <li><button type="button" class="vote-choix" data-pays="0" aria-pressed="false"><span class="vote-pays">Maroc</span><span class="vote-plat">Tajine bowl</span><span class="vote-barre"><i></i></span><span class="vote-pc">0 %</span></button></li>
-            <li><button type="button" class="vote-choix" data-pays="1" aria-pressed="false"><span class="vote-pays">Pérou</span><span class="vote-plat">Lomo saltado bowl</span><span class="vote-barre"><i></i></span><span class="vote-pc">0 %</span></button></li>
-            <li><button type="button" class="vote-choix" data-pays="2" aria-pressed="false"><span class="vote-pays">Italie</span><span class="vote-plat">Pâtes complètes</span><span class="vote-barre"><i></i></span><span class="vote-pc">0 %</span></button></li>
+            <li><button type="button" class="vote-choix" data-pays="0" aria-pressed="false"><span class="vote-pays">Maroc</span><span class="vote-plat">Tajine bowl</span><span class="vote-barre"><i></i></span><span class="vote-pc"></span></button></li>
+            <li><button type="button" class="vote-choix" data-pays="1" aria-pressed="false"><span class="vote-pays">Pérou</span><span class="vote-plat">Lomo saltado bowl</span><span class="vote-barre"><i></i></span><span class="vote-pc"></span></button></li>
+            <li><button type="button" class="vote-choix" data-pays="2" aria-pressed="false"><span class="vote-pays">Italie</span><span class="vote-plat">Pâtes complètes</span><span class="vote-barre"><i></i></span><span class="vote-pc"></span></button></li>
           </ul>
         </div>
       </section>
@@ -180,10 +186,10 @@
       <section class="infos" id="infos" aria-labelledby="titre-infos">
         <h2 class="titre-av titre-section" id="titre-infos">Sur place</h2>
         <ul class="chiffres">
-          <li class="chiffre apparait"><b data-compte="400">400</b><span>places assises</span></li>
-          <li class="chiffre apparait" style="--delai:.08s"><b data-compte="1000" data-espace="1">1 000</b><span>m² dans un ancien entrepôt</span></li>
-          <li class="chiffre apparait" style="--delai:.16s"><b data-compte="2">2</b><span>min à pied de la gare de Melun</span></li>
-          <li class="chiffre apparait" style="--delai:.24s"><b data-compte="35">35</b><span>min de Paris en train</span></li>
+          <li class="chiffre"><b data-compte="400">400</b><span>places assises</span></li>
+          <li class="chiffre"><b data-compte="1000">1&nbsp;000</b><span>m² dans un ancien entrepôt, à deux pas de la gare de Melun</span></li>
+          <li class="chiffre"><b data-compte="5">5</b><span>stands, plus le bar Fizz au centre</span></li>
+          <li class="chiffre"><b data-compte="35">35</b><span>min de Paris en train</span></li>
         </ul>
         <div class="infos-cartes">
           <div class="info-carte info-horaires apparait">
@@ -193,13 +199,15 @@
           </div>
           <div class="info-carte info-fizz apparait" style="--delai:.1s">
             <span class="fizz-bulles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1.6 12.2a1 1 0 0 1-1 .8H8.6a1 1 0 0 1-1-.8zM12 8l2-5 3 1"/><path d="M6.6 12.5h10.8"/></svg>
             <h3>Bar Fizz</h3>
-            <p>Au centre de la halle : boissons sans alcool et bubble tea.</p>
+            <p>Au centre de la halle : boissons sans alcool et bubble tea, à ajouter au même panier.</p>
+            <button type="button" class="bouton bouton-petit info-fizz-btn" data-resto="fizz">Voir la carte du bar</button>
           </div>
           <div class="info-carte info-qr apparait" style="--delai:.2s">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2M18 14h2v2M14 18h2v2M20 20h0"/></svg>
             <h3>Un QR sur chaque table</h3>
-            <p>Appli de commande sans téléchargement. Ou commande à emporter, de chez toi ou dans le train.</p>
+            <p>Appli de commande, sans téléchargement. Ou commande en click &amp; collect, de chez toi ou dans le train.</p>
           </div>
         </div>
       </section>
@@ -212,7 +220,7 @@
         <button type="button" class="bouton bouton-rose" data-goto="order">Commander</button>
       </div>
       <nav class="pied-liens" aria-label="Liens du pied de page">
-        <a href="#restos">Les restos</a>
+        <a href="#restos">Les stands</a>
         <a href="#vote">Le vote</a>
         <a href="#comment">Comment ça marche</a>
         <a href="#infos">Infos</a>
@@ -234,7 +242,7 @@
       </div>
       <div class="appbar-droite">
         <a class="pastille" href="compte.html" id="lienCompteCommande">Compte</a>
-        <span class="pastille pastille-table" id="pastilleTable">Table 24</span>
+        <button type="button" class="pastille pastille-table" id="pastilleTable" title="Changer de table">Table</button>
         <button type="button" class="panier-btn" id="cartBtn" aria-label="Voir le panier">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l-1.4 11.2a2 2 0 0 1-2 1.8H8.4a2 2 0 0 1-2-1.8z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>
           <span id="cartCount">0</span>
@@ -243,23 +251,20 @@
     </header>
 
     <div class="order-grid">
-      <aside class="panel panel-restos" aria-label="Choix du resto">
-        <h1 class="titre-av h-commande" id="titreTable">Salut ! Tu es à la table 24.</h1>
-        <p class="sous-titre">Commande dans un ou plusieurs restos : un seul panier. On te prévient quand chaque resto a fini.</p>
+      <aside class="panel panel-restos" aria-label="Choix du stand">
+        <h1 class="titre-av h-commande" id="titreTable" tabindex="-1">Salut ! Tu es à la table 24.</h1>
+        <p class="sous-titre">Commande dans un ou plusieurs stands : un seul panier. Retrait au comptoir de chaque stand, on te prévient quand chacun a fini.</p>
         <div class="filters" id="filters" role="group" aria-label="Filtrer les plats">
           <button type="button" class="chip" data-filter="tout" aria-pressed="true">Tout</button>
           <button type="button" class="chip" data-filter="veggie" aria-pressed="false"><span class="pi pi-veggie" aria-hidden="true"></span>Veggie</button>
           <button type="button" class="chip" data-filter="vegan" aria-pressed="false"><svg class="pi" viewBox="0 0 12 11" aria-hidden="true"><path d="M6 1 11 10H1z" fill="#F16FAA" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Vegan</button>
-          <button type="button" class="chip" data-filter="petitprix" aria-pressed="false">≤ 10 €</button>
-          <button type="button" class="chip" data-filter="viande" aria-pressed="false"><span class="pi pi-viande" aria-hidden="true"></span>Viande</button>
-          <button type="button" class="chip" data-filter="prot" aria-pressed="false">+30 g prot.</button>
           <button type="button" class="chip" data-filter="sansgluten" aria-pressed="false">Sans gluten</button>
-          <button type="button" class="chip" data-filter="sanslait" aria-pressed="false">Sans lait</button>
+          <button type="button" class="chip" data-filter="petitprix" aria-pressed="false">≤ 10 €</button>
         </div>
         <div id="restoList" class="liste-restos"></div>
       </aside>
 
-      <section class="panel panel-menu" id="menu" aria-label="Menu du resto"></section>
+      <section class="panel panel-menu" id="menu" aria-label="Carte du stand"></section>
 
       <aside class="panel panel-cart" id="cart" aria-label="Panier"></aside>
     </div>
@@ -281,7 +286,7 @@
       <p class="ready-text" id="readyText"></p>
       <div class="ticket">
         <span class="etiquette">Commande</span>
-        <b class="titre-av" id="readyNum">A-248</b>
+        <b class="titre-av" id="readyNum">248</b>
         <span>Montre ce numéro au comptoir</span>
       </div>
       <p class="sign" id="readySign"></p>
@@ -289,11 +294,29 @@
     </div>
   </div>
 
+  <!-- « Vous êtes sur quelle table ? » : quand la page n'a pas été ouverte par le QR code d'une table -->
+  <div class="choix-table" id="choixTable" role="dialog" aria-modal="true" aria-labelledby="choixTableTitre" hidden>
+    <form class="choix-table-in" id="formTable" novalidate>
+      <svg class="choix-table-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2M18 14h2v2M14 18h2v2M20 20h0"/></svg>
+      <h2 class="titre-av choix-table-titre" id="choixTableTitre">Vous êtes sur quelle table ?</h2>
+      <p class="choix-table-aide">Le numéro est écrit sur le chevalet de votre table, sous le QR code.</p>
+      <label class="sr-only" for="numTable">Numéro de table, de 1 à 100</label>
+      <input class="saisie table-saisie" id="numTable" type="number" inputmode="numeric" min="1" max="100" placeholder="12" aria-describedby="erreurTable" autocomplete="off">
+      <p class="champ-erreur" id="erreurTable" hidden>Choisissez un numéro entre 1 et 100.</p>
+      <button type="submit" class="bouton bouton-rose bouton-plein">C'est ma table</button>
+      <div class="choix-table-liens">
+        <a href="?retrait=1">Je commande à emporter</a>
+        <button type="button" id="choixTableRetour">Retour au site</button>
+      </div>
+    </form>
+  </div>
+
   <div class="toast" id="toast" role="status" hidden></div>
   <p class="sr-only" id="live" aria-live="polite"></p>
 
-  <script src="app.js"></script>
-  <script src="hero.js"></script>
-  <script src="site.js"></script>
+  <script src="formule.js?v=12"></script>
+  <script src="app.js?v=12"></script>
+  <script src="hero.js?v=12"></script>
+  <script src="site.js?v=12"></script>
 </body>
 </html>

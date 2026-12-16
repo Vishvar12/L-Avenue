@@ -75,9 +75,10 @@ body {
 .tuile[data-stand="3"] { --t-fond: #0F5A66; --t-encre: #F2ECDF; }
 .tuile[data-stand="4"] { --t-fond: #63C4F5; --t-encre: #1A365D; }
 .tuile[data-stand="5"] { --t-fond: #F6D365; --t-encre: #5A3825; }
+.tuile[data-stand="6"] { --t-fond: #B6E03C; --t-encre: #1F2937; font-family: 'Archivo', system-ui, sans-serif; }
 @keyframes tuile-arrive { from { opacity: 0; transform: scale(.7); } }
 .tuile-numero { font-family: var(--titre); font-weight: 900; font-stretch: 125%; font-size: clamp(36px, 7vh, 88px); line-height: 1; font-variant-numeric: tabular-nums; }
-.tuile-stand { font: 600 clamp(12px, 1.8vh, 20px) var(--mono); }
+.tuile-stand { font: 600 clamp(13px, 1.8vh, 20px) var(--mono); }
 .colonne-pretes .tuile { box-shadow: 0 0 0 3px var(--nuit); }
 .colonne-pretes .tuile-numero { font-size: clamp(52px, 11vh, 140px); }
 
@@ -98,7 +99,11 @@ body {
 /* Petit écran (test sur téléphone) : les colonnes passent l'une sous l'autre */
 @media (max-width: 760px) {
   body { overflow: auto; }
-  .colonnes { grid-template-columns: 1fr; }
+  /* Marge latérale de 20 px partout (avant : 3vw = 12 px à 390 px) */
+  .barre, .pied { padding-left: 20px; padding-right: 20px; }
+  .colonnes { grid-template-columns: 1fr; padding: 0 20px; }
+  .colonne { padding: 24px 20px; }
+  .titre-colonne, .colonne-pretes .titre-colonne { font-size: clamp(20px, 6.2vw, 34px); margin-bottom: 18px; }
   .logo span { display: none; }
   .pied { flex-direction: column; align-items: flex-start; }
 }

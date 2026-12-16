@@ -24,6 +24,10 @@ const STATUTS = [
     'servie'         => 'Servie',
 ];
 
+// Formule L'Avenue : une fois par commande, 2,00 € de remise
+const FORMULE_NOM          = 'Formule L\'Avenue';
+const FORMULE_REMISE_CENTS = 200;
+
 // « Le Classique » + « Halloumi » -> « Le Classique – Halloumi »
 function nomComplet($nom, $version)
 {
@@ -71,6 +75,30 @@ function verifierRetrait($retrait)
     }
 
     return [$prenom, $creneau->format('Y-m-d H:i:s')];
+}
+
+// Règle de la Formule L'Avenue : la commande contient au moins UN PLAT d'un stand A
+// ET au moins un dessert ou une boisson d'un stand B, différent de A.
+// $standsPlats et $standsComplements sont des listes de numéros de stand. Renvoie la remise en centimes (0 ou 200).
+function remiseFormule($standsPlats, $standsComplements)
+{
+    foreach ($standsPlats as $standA) {
+        foreach ($standsComplements as $standB) {
+            if ($standA !== $standB) {
+                return FORMULE_REMISE_CENTS;
+            }
+        }
+    }
+    return 0;
+}
+
+// Le nom de la formule appliquée, ou null s'il n'y a pas de remise
+function nomFormule($remise)
+{
+    if ($remise > 0) {
+        return FORMULE_NOM;
+    }
+    return null;
 }
 
 // Les plats d'une sous-commande (utilisée par le suivi client ET par la tablette du stand)
@@ -140,13 +168,15 @@ function passerCommande()
 
     // ---------- 4. Vérifier chaque plat et le ranger dans le ticket de son stand ----------
     $pdo = connexion();
-    $requetePlat = $pdo->prepare('SELECT p.id, p.resto_id, r.nom AS stand, p.nom, p.version, p.prix, p.disponible
+    $requetePlat = $pdo->prepare('SELECT p.id, p.resto_id, r.nom AS stand, p.nom, p.version, p.prix, p.type, p.disponible
         FROM plats p JOIN restos r ON r.id = p.resto_id
         WHERE p.id = ?');
 
     $parStand = [];        // un « ticket » par stand : [ id du stand => [ 'stand' => nom, 'lignes' => [...] ] ]
     $totalCentimes = 0;    // on compte en centimes (entiers) : pas d'erreur d'arrondi sur l'argent
     $position = 0;         // numéro de la ligne, pour des messages d'erreur clairs
+    $standsPlats = [];         // stands qui fournissent au moins un plat (pour la Formule L'Avenue)
+    $standsComplements = [];   // stands qui fournissent au moins un dessert ou une boisson
 
     foreach ($donnees['lignes'] as $ligne) {
         $position++;
@@ -176,6 +206,11 @@ function passerCommande()
 
         // On range la ligne dans le ticket de son stand (créé s'il n'existe pas encore)
         $standId = (int) $plat['resto_id'];
+        if ($plat['type'] === 'plat') {
+            $standsPlats[] = $standId;
+        } elseif ($plat['type'] === 'dessert' || $plat['type'] === 'boisson') {
+            $standsComplements[] = $standId;
+        }
         if (!isset($parStand[$standId])) {
             $parStand[$standId] = ['stand' => $plat['stand'], 'lignes' => []];
         }
@@ -189,7 +224,10 @@ function passerCommande()
 
     // ---------- 5. Paiement simulé ----------
     // Un vrai site appellerait ici la banque (ex. Stripe). Pour le projet, le paiement est toujours accepté.
-    $total = $totalCentimes / 100;
+    // Formule L'Avenue : la remise est calculée ICI, jamais par le client
+    $remiseCentimes = remiseFormule($standsPlats, $standsComplements);
+    $remise = $remiseCentimes / 100;
+    $total = ($totalCentimes - $remiseCentimes) / 100;
 
     // ---------- 6. Enregistrer : commande + sous-commandes + lignes ----------
     // Code de suivi : 32 caractères aléatoires, impossibles à deviner.
@@ -204,9 +242,9 @@ function passerCommande()
         // Sans compte, client_id reste NULL.
         $clientId = clientConnecte();
 
-        $requete = $pdo->prepare('INSERT INTO commandes (code_suivi, mode, numero_table, prenom_retrait, heure_retrait, total, paiement, client_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-        $requete->execute([$codeSuivi, $mode, $table, $prenomRetrait, $heureRetrait, $total, 'simule', $clientId]);
+        $requete = $pdo->prepare('INSERT INTO commandes (code_suivi, mode, numero_table, prenom_retrait, heure_retrait, total, remise, paiement, client_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $requete->execute([$codeSuivi, $mode, $table, $prenomRetrait, $heureRetrait, $total, $remise, 'simule', $clientId]);
         $commandeId = (int) $pdo->lastInsertId();
 
         $requeteSousCommande = $pdo->prepare('INSERT INTO sous_commandes (commande_id, resto_id) VALUES (?, ?)');
@@ -247,6 +285,8 @@ function passerCommande()
         'mode'           => $mode,
         'table'          => $table,
         'retrait'        => formaterRetrait($prenomRetrait, $heureRetrait),
+        'remise'         => $remise,
+        'formule'        => nomFormule($remiseCentimes),
         'total'          => $total,
         'paiement'       => 'simule',
         'sous_commandes' => $sousCommandes,
@@ -282,7 +322,7 @@ function suivreCommande($codeSuivi)
     $pdo = connexion();
 
     // 1. La commande
-    $requete = $pdo->prepare('SELECT id, mode, numero_table, prenom_retrait, heure_retrait, total, paiement, cree_le
+    $requete = $pdo->prepare('SELECT id, mode, numero_table, prenom_retrait, heure_retrait, total, remise, paiement, cree_le
         FROM commandes WHERE code_suivi = ?');
     $requete->execute([$codeSuivi]);
     $commande = $requete->fetch();
@@ -327,6 +367,8 @@ function suivreCommande($codeSuivi)
         'mode'           => $commande['mode'],
         'table'          => numeroTable($commande['numero_table']),
         'retrait'        => formaterRetrait($commande['prenom_retrait'], $commande['heure_retrait']),
+        'remise'         => (float) $commande['remise'],
+        'formule'        => nomFormule((float) $commande['remise']),
         'total'          => (float) $commande['total'],
         'paiement'       => $commande['paiement'],
         'cree_le'        => $commande['cree_le'],

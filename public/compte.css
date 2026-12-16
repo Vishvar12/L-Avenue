@@ -10,7 +10,9 @@ body { background: #fff; }
 /* ---------- Le décor rose ---------- */
 .scene {
   position: relative;
-  min-height: 230px;
+  container-type: inline-size;   /* la taille du titre suit la largeur du panneau (unité cqw) : « MON COMPTE » reste entier */
+  min-height: 290px;
+  padding: 90px 16px 84px;
   background: var(--rose);
   overflow: hidden;
   display: grid;
@@ -21,7 +23,7 @@ body { background: #fff; }
   margin: 0;
   display: grid;
   text-align: center;
-  font-size: clamp(46px, 13vw, 76px);
+  font-size: min(14.5cqw, 84px);   /* « COMPTE » fait environ 5,65 fois la taille : ça tient avec de la marge */
   line-height: .88;
   color: var(--nuit);
 }
@@ -33,14 +35,15 @@ body { background: #fff; }
 /* Les devantures flottent doucement, chacune à son rythme */
 .flotte {
   position: absolute;
-  width: 78px;
+  width: 56px;
   filter: drop-shadow(0 14px 18px rgba(31, 41, 55, .25));
   animation: arrive .9s var(--ressort) both, flotte var(--duree, 4s) ease-in-out infinite alternate;
   animation-delay: var(--retard, 0s), 0s;
 }
-.f1 { top: 14%; right: 6%; --r: 8deg; --duree: 4.2s; --retard: .2s; }
-.f2 { bottom: -8%; left: 4%; --r: -10deg; --duree: 3.6s; --retard: .3s; }
-.f3 { bottom: 6%; right: 16%; --r: 6deg; --duree: 4.8s; --retard: .4s; width: 64px; }
+/* Mobile : les 3 devantures sont en rangée sous le titre, jamais dessus */
+.f1 { bottom: 10px; right: 10%; --r: 8deg; --duree: 4.2s; --retard: .2s; }
+.f2 { bottom: 10px; left: 10%; --r: -10deg; --duree: 3.6s; --retard: .3s; }
+.f3 { bottom: 10px; left: calc(50% - 28px); --r: 6deg; --duree: 4.8s; --retard: .4s; }
 .f4 { display: none; }
 .f5 { display: none; }
 @keyframes arrive { from { transform: translateY(80px) scale(.6) rotate(0); opacity: 0; } }
@@ -126,6 +129,12 @@ body { background: #fff; }
 .aide { font-weight: 400; color: var(--gris); font-size: 13px; }
 .formulaire > .aide { margin: 14px 0 0; }
 
+/* Message sous un champ (contrôle avant l'envoi) : rouge foncé sur blanc, 8,6:1 */
+.champ-erreur { margin: 8px 0 0; color: #8A1C12; font-size: 14px; font-weight: 700; }
+.champ-erreur::before { content: '! '; }
+.champ input[aria-invalid="true"] { border-color: #8A1C12; }
+.case input[aria-invalid="true"] { border-color: #8A1C12; box-shadow: 0 0 0 3px #FFE3E3; }
+
 /* Case RGPD : une vraie case dessinée, cochée avec une petite coche qui se trace */
 .case { display: grid; grid-template-columns: auto 1fr; gap: 12px; margin-top: 20px; font-size: 14px; cursor: pointer; }
 .case input {
@@ -188,9 +197,34 @@ body { background: #fff; }
   transition: transform .3s var(--ressort), background-color .3s;
 }
 .commande:hover { transform: translateX(4px); background: var(--rose-pale); }
-.commande-num { padding: 4px 10px; border-radius: 999px; background: var(--rose); font: 600 12px var(--mono); }
-.commande b { font: 600 14px var(--mono); }
+.commande-num { white-space: nowrap; padding: 4px 10px; border-radius: 999px; background: var(--rose); font: 600 12px var(--mono); }
+.commande b { font: 600 14px var(--mono); white-space: nowrap; }
+/* Petit écran : numéro et prix sur la première ligne, date en dessous */
+@media (max-width: 480px) {
+  .commande { grid-template-columns: 1fr auto; }
+  .commande > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .commande > b { grid-column: 2; grid-row: 1; }
+  .commande-num { justify-self: start; }
+}
+.commande-relance { grid-column: 1 / -1; display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--nuit); text-underline-offset: 3px; }
 .vide { margin: 0; color: var(--gris); }
+
+/* ---------- Passeport : 6 cases, une tamponnée par commande ---------- */
+.tampons { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.tampon {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--gris);
+  border-radius: 50%;
+  color: var(--gris);
+  font: 600 16px var(--mono);
+}
+/* Case tamponnée : rose avec texte bleu nuit (jamais du texte rose sur blanc) */
+.tampon-pris { border: 2px solid var(--nuit); background: var(--rose); color: var(--nuit); font-size: 20px; animation: tampon .5s var(--ressort) both; }
+@keyframes tampon { from { transform: scale(1.6) rotate(-14deg); opacity: 0; } }
+.passeport-regle { margin: 0; color: var(--gris); font-size: 14px; }
+.passeport-offerts { margin: 12px 0 0; padding: 8px 14px; border-radius: 999px; background: var(--rose); color: var(--nuit); font-weight: 800; display: inline-block; }
 .carte-danger { box-shadow: inset 0 0 0 1.5px #F3C2BE; }
 .carte-danger p { margin: 0 0 16px; color: var(--gris); font-size: 14px; }
 .bouton-danger { --b-fond: #fff; --b-txt: #A3241A; --b-vague: #FFE3E3; box-shadow: inset 0 0 0 2px #A3241A; }
@@ -198,13 +232,13 @@ body { background: #fff; }
 /* ---------- Grand écran : le décor prend la moitié gauche, fixe ---------- */
 @media (min-width: 900px) {
   .compte { grid-template-columns: minmax(380px, 45%) 1fr; }
-  .scene { position: sticky; top: 0; height: 100vh; min-height: 0; }
+  .scene { position: sticky; top: 0; height: 100vh; min-height: 0; padding: 0; }
   .scene-logo { top: 32px; left: 32px; width: 86px; }
-  .scene-mot { font-size: clamp(70px, 8.4vw, 140px); }
+  .scene-mot { font-size: min(14.5cqw, 140px); }
   .flotte { width: clamp(100px, 10vw, 150px); }
-  .f1 { top: 12%; right: 10%; }
-  .f2 { bottom: 12%; left: 8%; }
-  .f3 { top: 60%; right: 6%; bottom: auto; width: clamp(90px, 8vw, 120px); }
+  .f1 { top: 12%; right: 10%; bottom: auto; left: auto; }
+  .f2 { bottom: 12%; left: 8%; top: auto; right: auto; }
+  .f3 { top: 62%; right: 6%; bottom: auto; left: auto; width: clamp(90px, 8vw, 120px); }
   .f4 { display: block; top: 18%; left: 12%; --r: -7deg; --duree: 4.4s; --retard: .5s; }
   .f5 { display: block; bottom: 5%; right: 34%; --r: 4deg; --duree: 3.9s; --retard: .6s; width: clamp(80px, 7vw, 110px); }
   .barre { padding: 28px 40px; }

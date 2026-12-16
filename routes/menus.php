@@ -4,8 +4,8 @@
 // =========================================================
 
 // Colonnes renvoyées pour un plat (on les écrit une seule fois ici)
-const COLONNES_PLAT = 'p.id, p.resto_id, r.nom AS stand, p.rubrique, p.nom, p.version, p.description,
-    p.prix, p.regime, p.kcal, p.proteines, p.allergenes, p.sans_gluten, p.produit_local, p.disponible';
+const COLONNES_PLAT = 'p.id, p.resto_id, r.nom AS stand, p.rubrique, p.type, p.nom, p.version, p.description,
+    p.prix, p.regime, p.kcal, p.proteines, p.allergenes, p.sans_gluten, p.produit_local, p.fait_maison, p.disponible';
 
 // Transforme une ligne de la base en plat « propre » pour le JSON :
 // nombres en nombres, oui/non en true/false, allergènes en liste, et calcul des labels.
@@ -37,6 +37,7 @@ function formaterPlat($ligne)
         'stand_id'    => (int) $ligne['resto_id'],
         'stand'       => $ligne['stand'],
         'rubrique'    => $ligne['rubrique'],
+        'type'        => $ligne['type'],   // plat, accompagnement, dessert ou boisson
         'nom'         => $ligne['nom'],
         'version'     => $ligne['version'],
         'description' => $ligne['description'],
@@ -46,6 +47,7 @@ function formaterPlat($ligne)
         'proteines'   => (int) $ligne['proteines'],
         'allergenes'  => $allergenes,
         'labels'      => $labels,
+        'fait_maison' => $ligne['fait_maison'] == 1,
         'disponible'  => $ligne['disponible'] == 1,
     ];
 }
@@ -135,7 +137,7 @@ function rechercherPlats()
     $sql = 'SELECT ' . COLONNES_PLAT . '
         FROM plats p JOIN restos r ON r.id = p.resto_id
         WHERE ' . implode(' AND ', $conditions) . '
-        ORDER BY p.prix, p.id';
+        ORDER BY p.id';  // ordre de la carte (rubriques groupées), comme GET /stands/{id}/menu
 
     // Requête préparée : les valeurs du client ne sont jamais collées dans le SQL (injection SQL impossible)
     $pdo = connexion();

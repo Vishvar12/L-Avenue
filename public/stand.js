@@ -21,7 +21,7 @@ const CLE_JETON = 'lavenue_jeton_stand';
 const CLE_STAND = 'lavenue_id_stand';
 
 // Les noms des stands, pour l'affichage
-const NOMS_STANDS = { 1: 'N°1 · Yoru', 2: 'N°2 · Braises', 3: 'N°3 · L\'Escale', 4: 'N°4 · SPOT', 5: 'N°5 · Fika' };
+const NOMS_STANDS = { 1: 'N°1 · Yoru', 2: 'N°2 · Braises', 3: 'N°3 · L\'Escale', 4: 'N°4 · Spot', 5: 'N°5 · Fika', 6: 'Bar Fizz' };
 
 // L'ordre des statuts (le même que dans l'API) et les 3 colonnes affichées
 const ORDRE = ['recue', 'en_preparation', 'prete', 'servie'];
@@ -117,10 +117,10 @@ function montrerReponse(methode, chemin, code, donnees, corps) {
 function gererErreur(erreur) {
   if (erreur.code === 401) {
     // Jeton faux ou regénéré sur le serveur : on revient à l'écran de connexion
-    deconnecter('Jeton refusé par l\'API (401) : ' + erreur.message);
+    deconnecter('Jeton refusé. Demande le bon jeton au responsable du stand.');
   } else if (erreur.code === 403) {
     // Le jeton est valide, mais c'est celui d'un autre stand
-    deconnecter('Ce jeton n\'est pas celui du stand choisi (403).');
+    deconnecter('Ce jeton n\'est pas celui de ce stand.');
   } else if (erreur.code) {
     // Autre erreur renvoyée par l'API (400, 404…) : on l'affiche, la tablette continue
     montrerBandeau(erreur.message);
@@ -151,9 +151,21 @@ function connecter(evenement) {
   const id = Number(document.getElementById('choix-stand').value);
 
   // Même contrôle que l'API : 64 caractères hexadécimaux (0-9, a-f)
+  const message = document.getElementById('message-connexion');
+  const select = document.getElementById('choix-stand');
+
+  // Aucun stand n'est présélectionné : il faut en choisir un
+  if (!NOMS_STANDS[id]) {
+    message.textContent = 'Choisis ton stand dans la liste.';
+    select.setAttribute('aria-invalid', 'true');
+    select.focus();
+    return;
+  }
+  select.removeAttribute('aria-invalid');
+
   if (!/^[a-f0-9]{64}$/.test(jeton)) {
-    document.getElementById('message-connexion').textContent =
-      'Le jeton doit faire 64 caractères (chiffres et lettres de a à f).';
+    message.textContent = 'Le jeton doit faire 64 caractères (chiffres et lettres de a à f).';
+    champ.focus();
     return;
   }
 
@@ -231,7 +243,7 @@ function chargerTickets() {
 
 /* ---------- 6. Afficher les tickets ---------- */
 
-// Le prénom du client, s'il a commandé avec son compte (sinon : « Sans compte »).
+// Le prénom du client, s'il y en a un (compte ou retrait à emporter). Sinon rien à afficher.
 // L'API n'envoie jamais l'e-mail au stand : il n'en a pas besoin (RGPD, minimisation).
 function ligneClient(ticket) {
   // À emporter : le prénom donné pour le retrait (même sans compte)
@@ -241,7 +253,7 @@ function ligneClient(ticket) {
   if (ticket.prenom_client) {
     return '<p class="ticket-client">Pour <b>' + echapper(ticket.prenom_client) + '</b></p>';
   }
-  return '<p class="ticket-client ticket-sans-compte">Sans compte</p>';
+  return '';
 }
 
 // Sur place : « Table 12 ». À emporter : « À emporter · 12:30 » (en rose, bien visible).
@@ -262,7 +274,7 @@ function carteTicket(ticket) {
 
   return '<article class="ticket ticket-' + ticket.statut + '">' +
     '<div class="ticket-haut">' +
-      '<span class="ticket-num">N° ' + ticket.commande_id + '</span>' +
+      '<span class="ticket-num"><small>Commande</small> ' + ticket.commande_id + '</span>' +
       etiquetteOu(ticket) +
     '</div>' +
     ligneClient(ticket) +
@@ -323,6 +335,17 @@ function avancer(bouton) {
   const commandeId = bouton.dataset.commande;
   const position = ORDRE.indexOf(bouton.dataset.statut);
   const suivant = ORDRE[position + 1];
+
+  // Action sans retour possible (l'API n'avance que d'une étape, jamais en arrière) : on confirme
+  let question = '';
+  if (bouton.dataset.statut === 'en_preparation') {
+    question = 'La commande ' + commandeId + ' est prête ? Le client sera prévenu et tu ne pourras plus revenir en arrière.';
+  } else if (bouton.dataset.statut === 'prete') {
+    question = 'La commande ' + commandeId + ' a été remise au client ? Elle disparaîtra de la tablette.';
+  }
+  if (question !== '' && !window.confirm(question)) {
+    return;
+  }
 
   bouton.disabled = true;   // évite un double clic
   appelerApi('PATCH', '/orders/' + commandeId + '/status', { statut: suivant })

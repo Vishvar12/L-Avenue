@@ -4,7 +4,8 @@
 //   POST   /api/clients              : créer son compte (consentement obligatoire)
 //   POST   /api/clients/connexion    : se connecter
 //   POST   /api/clients/deconnexion  : se déconnecter
-//   GET    /api/clients/moi          : voir TOUTES ses données (droit d'accès)
+//   GET    /api/clients/moi          : voir TOUTES ses données (droit d'accès) + son Passeport
+//   POST   /api/clients/moi/commandes : rattacher à son compte une commande passée sans compte
 //   DELETE /api/clients/moi          : supprimer son compte (droit à l'effacement)
 //
 // Règles RGPD appliquées :
@@ -21,6 +22,7 @@
 const NOM_SESSION = 'LAVENUE_CLIENT';
 const MOT_DE_PASSE_MIN = 8;
 const MOT_DE_PASSE_MAX = 72;   // password_hash (bcrypt) ne lit que les 72 premiers caractères
+const PASSEPORT_TAMPONS = 6;   // Passeport L'Avenue : 6 tampons = 1 plat offert
 
 // Démarre la session avec un cookie protégé
 function demarrerSession()
@@ -189,6 +191,22 @@ function deconnecterClient()
     repondre(200, ['message' => 'Déconnecté']);
 }
 
+// Le Passeport L'Avenue : 1 commande = 1 tampon (dans n'importe quel stand), 6 tampons = 1 plat offert.
+// Il se calcule à partir des commandes du client : rien de plus à stocker.
+function passeportDuClient($pdo, $clientId)
+{
+    $requete = $pdo->prepare('SELECT COUNT(*) FROM commandes WHERE client_id = ?');
+    $requete->execute([$clientId]);
+    $total = (int) $requete->fetchColumn();
+
+    return [
+        'tampons'       => $total % PASSEPORT_TAMPONS,
+        'sur'           => PASSEPORT_TAMPONS,
+        'commandes'     => $total,
+        'plats_offerts' => intdiv($total, PASSEPORT_TAMPONS),
+    ];
+}
+
 // GET /api/clients/moi : toutes les données que L'Avenue garde sur ce client (droit d'accès, article 15)
 function monCompte()
 {
@@ -225,6 +243,7 @@ function monCompte()
             'consentement_le' => $client['consentement_le'],
             'cree_le'         => $client['cree_le'],
         ],
+        'passeport'        => passeportDuClient($pdo, $clientId),
         'nombre_commandes' => count($commandes),
         'commandes'        => $commandes,
     ]);
@@ -245,5 +264,42 @@ function supprimerCompte()
 
     repondre(200, [
         'message' => 'Compte supprimé : ton e-mail, ton prénom et ton mot de passe sont effacés. Tes anciennes commandes restent pour la comptabilité, sans aucun nom.',
+    ]);
+}
+
+// POST /api/clients/moi/commandes : rattache à son compte une commande passée SANS compte
+// (le client s'inscrit après avoir payé). Corps : { "code_suivi": "<32 caractères hexadécimaux>" }
+// Le code de suivi prouve que la commande est la sienne. Une commande qui a déjà un client ne bouge plus.
+function rattacherCommande()
+{
+    $clientId = clientObligatoire();
+
+    $donnees = lireJson();
+    if ($donnees === null || !isset($donnees['code_suivi']) || !is_string($donnees['code_suivi'])
+        || !preg_match('#^[a-f0-9]{32}$#', $donnees['code_suivi'])) {
+        erreur(400, 'Corps attendu : { "code_suivi": "..." } (32 caractères hexadécimaux)');
+    }
+
+    $pdo = connexion();
+    $requete = $pdo->prepare('SELECT id, client_id FROM commandes WHERE code_suivi = ?');
+    $requete->execute([$donnees['code_suivi']]);
+    $commande = $requete->fetch();
+    if ($commande === false) {
+        erreur(404, 'Commande introuvable');
+    }
+    if ($commande['client_id'] !== null) {
+        erreur(409, 'Cette commande est déjà rattachée à un compte');
+    }
+
+    // « AND client_id IS NULL » : si deux comptes essaient en même temps, un seul gagne
+    $requete = $pdo->prepare('UPDATE commandes SET client_id = ? WHERE id = ? AND client_id IS NULL');
+    $requete->execute([$clientId, $commande['id']]);
+    if ($requete->rowCount() === 0) {
+        erreur(409, 'Cette commande est déjà rattachée à un compte');
+    }
+
+    repondre(200, [
+        'message'   => 'Commande ajoutée à ton compte : elle compte pour ton Passeport.',
+        'passeport' => passeportDuClient($pdo, $clientId),
     ]);
 }

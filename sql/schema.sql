@@ -10,7 +10,7 @@ CREATE DATABASE IF NOT EXISTS lavenue CHARACTER SET utf8mb4 COLLATE utf8mb4_unic
 USE lavenue;
 
 -- ---------------------------------------------------------
--- 1. Les stands (table déjà créée sur le serveur par init.sql)
+-- 1. Les stands : 5 stands + le bar Fizz (table déjà créée sur le serveur par init.sql)
 -- ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS restos (
     id          TINYINT UNSIGNED PRIMARY KEY,
@@ -21,12 +21,13 @@ CREATE TABLE IF NOT EXISTS restos (
 ) ENGINE=InnoDB;
 
 INSERT INTO restos (id, numero, nom, categorie, attente_min) VALUES
-    (1, 'N°1', 'Yoru',      'Asie',          12),
+    (1, 'N°1', 'Yoru',      'Asie de nuit',  12),
     (2, 'N°2', 'Braises',   'Burgers',        8),
     (3, 'N°3', 'L''Escale', 'Cuisine votée', 10),
-    (4, 'N°4', 'SPOT',      'Sport',          6),
-    (5, 'N°5', 'Fika',      'Café dessert',   3)
-ON DUPLICATE KEY UPDATE nom = VALUES(nom);
+    (4, 'N°4', 'Spot',      'Sport',          6),
+    (5, 'N°5', 'Fika',      'Café & desserts', 3),
+    (6, 'Bar', 'Fizz',      'Bar central',    3)
+ON DUPLICATE KEY UPDATE numero = VALUES(numero), nom = VALUES(nom), categorie = VALUES(categorie), attente_min = VALUES(attente_min);
 
 -- ---------------------------------------------------------
 -- 2. Les plats : UNE LIGNE PAR VERSION
@@ -37,6 +38,7 @@ CREATE TABLE IF NOT EXISTS plats (
     id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     resto_id    TINYINT UNSIGNED NOT NULL,
     rubrique    VARCHAR(40)  NOT NULL,              -- ex. 'Japon', 'À côté', 'Kaffe'
+    type        ENUM('plat', 'accompagnement', 'dessert', 'boisson') NOT NULL DEFAULT 'plat',  -- sert à la Formule L'Avenue (−2 €)
     nom         VARCHAR(60)  NOT NULL,              -- ex. 'Le Classique'
     version     VARCHAR(60)  NOT NULL DEFAULT '',   -- ex. 'Halloumi' (vide si une seule version)
     description VARCHAR(160) NOT NULL DEFAULT '',
@@ -47,6 +49,7 @@ CREATE TABLE IF NOT EXISTS plats (
     allergenes  VARCHAR(120) NOT NULL DEFAULT '',   -- liste séparée par des virgules : 'gluten,lait,oeuf'
     sans_gluten TINYINT(1) NOT NULL DEFAULT 0,      -- 1 = oui, 0 = non
     produit_local TINYINT(1) NOT NULL DEFAULT 0,      -- 1 = produit du 77
+    fait_maison TINYINT(1) NOT NULL DEFAULT 0,      -- 1 = fait maison
     disponible  TINYINT(1) NOT NULL DEFAULT 1,      -- 0 = rupture (on ne supprime jamais un plat)
     CONSTRAINT fk_plats_resto FOREIGN KEY (resto_id) REFERENCES restos(id),
     CONSTRAINT chk_plats_prix CHECK (prix > 0)
@@ -77,7 +80,8 @@ CREATE TABLE IF NOT EXISTS commandes (
     numero_table TINYINT UNSIGNED NULL,             -- NULL pour une commande à emporter
     prenom_retrait VARCHAR(40) NULL,                -- prénom appelé au comptoir (à emporter)
     heure_retrait  DATETIME NULL,                   -- créneau de retrait choisi (à emporter)
-    total        DECIMAL(7,2) NOT NULL,
+    total        DECIMAL(7,2) NOT NULL,             -- somme des lignes − remise
+    remise       DECIMAL(5,2) NOT NULL DEFAULT 0,   -- Formule L'Avenue : 2,00 si la règle est remplie, sinon 0
     paiement     VARCHAR(20) NOT NULL DEFAULT 'simule',
     client_id    INT UNSIGNED NULL,                 -- NULL = commande sans compte
     cree_le      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

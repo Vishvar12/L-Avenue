@@ -1,10 +1,10 @@
 /* =========================================================
    L'AVENUE · le site (tout ce qui est sous l'accueil)
-   - les cartes complètes des 5 stands, chargées depuis l'API (GET /stands, GET /menus)
+   - les cartes complètes des 5 stands et du bar Fizz, chargées depuis l'API (GET /stands, GET /menus)
    - « Ajouter » met le plat dans le MÊME panier que l'appli de commande (etat.panier)
-   - les animations au défilement : bandeau, manifeste, téléphone, compteurs
+   - un seul effet au défilement : le manifeste (plus le téléphone de « Comment ça marche »)
    Chargé APRÈS app.js et hero.js : on réutilise API, etat, RESTOS, ORDRE,
-   lireReponse, euros, picto, texteAllergenes, contient, cleDuStand,
+   lireReponse, euros, picto, pictosPlat, texteAllergenes, contient, cleDuStand,
    majPanier, toast, annoncer, changerVue et allerA.
    Code volontairement simple : fonctions, boucles for, if/else, fetch avec .then().
    ========================================================= */
@@ -19,7 +19,8 @@ let dernierScroll = 0;
 // Sur l'accueil : transparente. Plus bas : blanche. On la cache quand on descend, on la montre quand on remonte.
 function majTopbar() {
   const y = window.scrollY;
-  if (y > accueil.clientHeight - 80) {
+  // 180 : avant que les onglets du bas de l'accueil passent sous la barre
+  if (y > accueil.clientHeight - 180) {
     topbar.classList.add('tb-solide');
   } else {
     topbar.classList.remove('tb-solide');
@@ -49,26 +50,16 @@ document.getElementById('avCart').addEventListener('click', function () {
 });
 
 /* ---------- 2. Le bandeau qui défile ---------- */
-// La piste est dupliquée pour boucler sans trou. La vitesse augmente quand on fait défiler la page.
+// La piste est dupliquée pour boucler sans trou. Vitesse constante : il ne réagit pas au défilement.
 const piste = document.getElementById('bandeau');
 piste.innerHTML = piste.innerHTML + piste.innerHTML;
 let positionBandeau = 0;
-let vitesseScroll = 0;
-let scrollPrecedent = window.scrollY;
 
 function animerBandeau() {
-  const y = window.scrollY;
-  const delta = y - scrollPrecedent;
-  scrollPrecedent = y;
-  // La vitesse du défilement s'ajoute, puis retombe doucement
-  vitesseScroll = vitesseScroll * 0.9 + delta * 0.1;
-  positionBandeau -= 0.6 + Math.abs(vitesseScroll) * 0.35;
+  positionBandeau -= 0.6;
   const moitie = piste.scrollWidth / 2;
   if (-positionBandeau > moitie) { positionBandeau += moitie; }
-  let penche = vitesseScroll * 0.4;
-  if (penche > 8) { penche = 8; }
-  if (penche < -8) { penche = -8; }
-  piste.style.transform = 'translateX(' + positionBandeau.toFixed(1) + 'px) skewX(' + (-penche).toFixed(2) + 'deg)';
+  piste.style.transform = 'translateX(' + positionBandeau.toFixed(1) + 'px)';
   requestAnimationFrame(animerBandeau);
 }
 
@@ -104,7 +95,7 @@ function majManifeste() {
   }
 }
 
-/* ---------- 4. Les cartes des 5 stands (depuis l'API) ---------- */
+/* ---------- 4. Les cartes des 5 stands et du bar Fizz (depuis l'API) ---------- */
 const site = {
   filtre: 'tout',
   stands: {},       // par clé : { attente, plats: [{ rubrique, nom, desc, prix, versions: [...] }] }
@@ -126,7 +117,10 @@ function regrouperPourLeSite(lignes) {
       if (plats[j].rubrique === l.rubrique && plats[j].nom === l.nom) { plat = plats[j]; }
     }
     if (plat === null) {
-      plat = { rubrique: l.rubrique, nom: l.nom, desc: l.description, prix: l.prix, versions: [] };
+      plat = {
+        rubrique: l.rubrique, nom: l.nom, desc: l.description, prix: l.prix, versions: [],
+        type: l.type || 'plat', sansGluten: contient(l.labels, 'sans_gluten'), faitMaison: l.fait_maison === true
+      };
       plats.push(plat);
     }
     let nomVersion = l.version;
@@ -165,11 +159,19 @@ function chargerCartes() {
     }
     construireStands();
   }).catch(function (erreur) {
-    document.getElementById('standsSite').innerHTML = '<p class="chargement-site">Les cartes n\'ont pas pu être chargées (' + erreur.message + '). Le serveur est-il allumé ?</p>';
+    console.warn(erreur);
+    document.getElementById('standsSite').innerHTML = '<div class="chargement-site"><p>Les cartes ne se chargent pas. Vérifie ta connexion, puis réessaie.</p>' +
+      '<button type="button" class="bouton" id="recharger-cartes">Réessayer</button></div>';
   });
 }
 
-// Le squelette des 5 sections (une par stand) et les raccourcis
+// « Commander chez Yoru », « Commander au bar Fizz »
+function texteCommander(cle) {
+  if (cle === 'fizz') { return 'Commander au bar Fizz'; }
+  return 'Commander chez ' + RESTOS[cle].logo;
+}
+
+// Le squelette des 6 sections (une par stand + le bar Fizz) et les raccourcis
 function construireStands() {
   let html = '';
   let raccourcis = '';
@@ -187,21 +189,21 @@ function construireStands() {
 
     raccourcis += '<a href="#stand-' + cle + '" class="saut t-' + cle + '" data-saut="' + cle + '"><span class="nom-stand">' + r.logo + '</span></a>';
 
+    let adresse = r.num + ' · ' + r.cat;
+    if (cle === 'fizz') { adresse = r.cat; }
+
+    // En-tête du stand sur une ligne : devanture, nom, une ligne d'infos, bouton
     html += '<section class="stand t-' + cle + '" id="stand-' + cle + '" aria-labelledby="nom-' + cle + '">' +
-      '<div class="stand-gauche">' +
-        '<div class="stand-gauche-in">' +
-          devanture(cle, 'stand-dev') +
+      '<header class="stand-tete">' +
+        devanture(cle, 'stand-dev') +
+        '<div class="stand-titre">' +
+          '<p class="stand-adresse">' + adresse + '</p>' +
           '<h3 class="nom-stand stand-nom" id="nom-' + cle + '">' + r.logo + '</h3>' +
-          '<p class="stand-tag">' + r.tag + ' · ' + r.info + '</p>' +
-          '<ul class="stand-stats">' +
-            '<li><b>≈ ' + s.attente + ' min</b><span>d\'attente</span></li>' +
-            '<li><b>' + s.plats.length + '</b><span>plats</span></li>' +
-            '<li><b>' + euros(prixMin) + '</b><span>le moins cher</span></li>' +
-          '</ul>' +
-          '<button type="button" class="bouton bouton-stand" data-resto="' + cle + '">Commander chez ' + r.logo + '</button>' +
+          '<p class="stand-tag">' + r.info + ' · ≈ ' + s.attente + ' min · dès ' + euros(prixMin) + '</p>' +
         '</div>' +
-      '</div>' +
-      '<div class="stand-droite" id="carte-' + cle + '"></div>' +
+        '<button type="button" class="bouton bouton-stand" data-resto="' + cle + '">' + texteCommander(cle) + '</button>' +
+      '</header>' +
+      '<div class="stand-carte" id="carte-' + cle + '"></div>' +
     '</section>';
   }
   document.getElementById('standsSite').innerHTML = html;
@@ -256,11 +258,10 @@ function afficherCarte(cle) {
       texte = 'Réduire la carte';
       ouvert = 'true';
     }
-    html += '<button type="button" class="voir-tout" data-voir="' + cle + '" aria-expanded="' + ouvert + '">' + texte +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>';
+    html += '<div class="voir-tout-zone"><button type="button" class="voir-tout" data-voir="' + cle + '" aria-expanded="' + ouvert + '">' + texte +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>';
   }
   zone.innerHTML = html;
-  revelerDans(zone);
 }
 
 // Le HTML d'un plat
@@ -279,7 +280,7 @@ function htmlPlat(cle, p, visibles) {
       let classe = 'version-btn';
       if (ver.dispo === false) { classe += ' epuise'; }
       versions += '<button type="button" class="' + classe + '" role="radio" aria-checked="' + coche + '" data-version="' + visibles[k] + '">' +
-        picto(ver.regime) + '<span>' + ver.nom + '</span></button>';
+        picto(ver.regime, cle) + '<span>' + ver.nom + '</span></button>';
     }
     versions += '</div>';
   }
@@ -288,19 +289,19 @@ function htmlPlat(cle, p, visibles) {
   if (plat.desc !== '') { desc = '<p class="plat-desc">' + plat.desc + '</p>'; }
 
   return '<article class="plat" data-stand="' + cle + '" data-plat="' + p + '">' +
-    '<div class="plat-texte">' +
-      '<h5 class="plat-nom">' + plat.nom + '</h5>' +
-      desc + versions +
-      '<p class="plat-infos"><span class="plat-nutri">' + texteNutri(v) + '</span> · <span class="plat-allergenes">' + texteAllergenes(v.allergenes) + '</span></p>' +
-      '<p class="plat-erreur" role="alert" hidden></p>' +
-    '</div>' +
-    '<div class="plat-cote">' +
+    '<div class="plat-haut">' +
+      '<h5 class="plat-nom">' + plat.nom + ' ' + pictosPlat(plat) + '</h5>' +
       '<span class="plat-prix">' + euros(v.prix) + '</span>' +
+    '</div>' +
+    desc + versions +
+    '<div class="plat-bas">' +
+      '<p class="plat-infos"><span class="plat-nutri">' + texteNutri(v) + '</span><span class="plat-allergenes">' + texteAllergenes(v.allergenes) + '</span></p>' +
       '<button type="button" class="plat-ajout" aria-label="Ajouter ' + plat.nom + ' au panier">' +
         '<svg class="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' +
         '<svg class="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' +
       '</button>' +
     '</div>' +
+    '<p class="plat-erreur" role="alert" hidden></p>' +
   '</article>';
 }
 
@@ -328,6 +329,7 @@ function choisirVersion(carte, index) {
 
 // Ajouter au panier partagé (même structure que ajouter() dans app.js)
 function ajouterDepuisLeSite(carte, bouton) {
+  if (!peutAjouter()) { return; }
   const cle = carte.dataset.stand;
   const p = Number(carte.dataset.plat);
   const plat = site.stands[cle].plats[p];
@@ -355,7 +357,7 @@ function ajouterDepuisLeSite(carte, bouton) {
   if (!trouvee) {
     let nom = plat.nom;
     if (plat.versions.length > 1) { nom = plat.nom + ' · ' + ver.nom; }
-    etat.panier.push({ platId: ver.id, resto: cle, nom: nom, regime: ver.regime, kcal: ver.kcal, prot: ver.prot, prix: ver.prix, qte: 1 });
+    etat.panier.push({ platId: ver.id, resto: cle, nom: nom, regime: ver.regime, kcal: ver.kcal, prot: ver.prot, prix: ver.prix, qte: 1, type: plat.type, allergenes: ver.allergenes });
   }
 
   // Le bouton confirme, une pastille s'envole vers le panier
@@ -407,6 +409,10 @@ document.getElementById('filtresSite').addEventListener('click', function (e) {
 
 // Clics dans les cartes : choisir une version, ajouter
 document.getElementById('standsSite').addEventListener('click', function (e) {
+  if (e.target.closest('#recharger-cartes')) {
+    chargerCartes();
+    return;
+  }
   const version = e.target.closest('.version-btn');
   if (version) {
     choisirVersion(version.closest('.plat'), Number(version.dataset.version));
@@ -465,22 +471,27 @@ if ('IntersectionObserver' in window) {
     for (let i = 0; i < entrees.length; i++) {
       if (entrees[i].isIntersecting) {
         entrees[i].target.classList.add('vu');
+        const nombre = entrees[i].target.querySelector('[data-compte]');
+        if (nombre !== null) { compter(nombre); }
         observateur.unobserve(entrees[i].target);
-        if (entrees[i].target.dataset.compte) { compter(entrees[i].target); }
       }
     }
   }, { rootMargin: '0px 0px -12% 0px' });
 }
 
-function revelerDans(zone) {
-  const elements = zone.querySelectorAll('.plat, .rubrique');
-  for (let i = 0; i < elements.length; i++) {
-    elements[i].classList.add('apparait');
-    // Décalage en cascade dans chaque grille (au plus 0,3 s)
-    let delai = (i % 6) * 0.05;
-    elements[i].style.setProperty('--delai', delai + 's');
-    surveiller(elements[i]);
+// Un chiffre de « Sur place » compte de 0 à sa valeur (1,4 s, ralentit à la fin)
+function compter(el) {
+  const cible = Number(el.dataset.compte);
+  if (mouvementCalme) { return; }
+  const debut = performance.now();
+  function etape(maintenant) {
+    let t = (maintenant - debut) / 1400;
+    if (t > 1) { t = 1; }
+    const valeur = Math.round(cible * (1 - Math.pow(1 - t, 3)));
+    el.textContent = valeur.toLocaleString('fr-FR');
+    if (t < 1) { requestAnimationFrame(etape); }
   }
+  requestAnimationFrame(etape);
 }
 
 function surveiller(el) {
@@ -491,27 +502,7 @@ function surveiller(el) {
   }
 }
 
-/* ---------- 6. Les compteurs (400 places, 1 000 m²…) ---------- */
-function compter(el) {
-  const fin = Number(el.dataset.compte);
-  if (mouvementCalme) { return; }
-  const debut = performance.now();
-  function image(maintenant) {
-    let t = (maintenant - debut) / 1400;
-    if (t > 1) { t = 1; }
-    const lisse = 1 - Math.pow(1 - t, 3);
-    const n = Math.round(fin * lisse);
-    if (el.dataset.espace) {
-      el.textContent = n.toLocaleString('fr-FR');
-    } else {
-      el.textContent = n;
-    }
-    if (t < 1) { requestAnimationFrame(image); }
-  }
-  requestAnimationFrame(image);
-}
-
-/* ---------- 7. Comment ça marche : le téléphone suit l'étape lue ---------- */
+/* ---------- 6. Comment ça marche : le téléphone suit l'étape lue ---------- */
 const ecranTel = document.getElementById('telEcran');
 function majEtapes() {
   const etapes = document.querySelectorAll('.etape');
@@ -530,7 +521,7 @@ function majEtapes() {
   ecranTel.dataset.ecran = active;
 }
 
-/* ---------- 8. Le vote de L'Escale ---------- */
+/* ---------- 7. Le vote de L'Escale ---------- */
 document.getElementById('voteSite').addEventListener('click', function (e) {
   const choix = e.target.closest('.vote-choix');
   if (!choix) { return; }
@@ -545,28 +536,10 @@ document.getElementById('voteSite').addEventListener('click', function (e) {
     }
   }
   this.classList.add('a-vote');
-  toast('Merci ! Résultat le 24 avril.');
+  toast('Noté pour la démo. Le vrai vote ouvre le 3 avril dans l\'appli L\'Avenue.');
 });
 
-/* ---------- 9. Le grand mot du pied de page : les lettres montent une à une ---------- */
-function preparerPied() {
-  const geant = document.getElementById('piedGeant');
-  const lettres = geant.textContent;
-  let html = '';
-  for (let i = 0; i < lettres.length; i++) {
-    html += '<span style="--l:' + i + '">' + lettres[i] + '</span>';
-  }
-  geant.innerHTML = html;
-  surveiller(geant);
-}
-
-/* ---------- 10. Barre de progression de lecture ---------- */
-const progression = document.createElement('div');
-progression.className = 'lecture';
-progression.setAttribute('aria-hidden', 'true');
-document.body.appendChild(progression);
-
-/* ---------- 11. Un seul écouteur de défilement pour tout ---------- */
+/* ---------- 8. Un seul écouteur de défilement pour tout ---------- */
 let enAttente = false;
 function auDefilement() {
   if (enAttente) { return; }
@@ -576,24 +549,15 @@ function auDefilement() {
     majTopbar();
     majManifeste();
     majEtapes();
-    const total = document.documentElement.scrollHeight - window.innerHeight;
-    let part = 0;
-    if (total > 0) { part = window.scrollY / total; }
-    progression.style.transform = 'scaleX(' + part.toFixed(4) + ')';
   });
 }
 window.addEventListener('scroll', auDefilement, { passive: true });
 window.addEventListener('resize', auDefilement);
 
-/* ---------- 12. Démarrage ---------- */
+/* ---------- 9. Démarrage ---------- */
 preparerManifeste();
-preparerPied();
-const aSurveiller = document.querySelectorAll('.apparait, .titre-geant, .titre-section, [data-compte], .pied-appel');
+const aSurveiller = document.querySelectorAll('.apparait, .titre-geant, .titre-section, .pied-appel, .chiffre');
 for (let i = 0; i < aSurveiller.length; i++) {
-  // Les compteurs partent de 0 (sans animation, ils gardent le vrai chiffre)
-  if (aSurveiller[i].dataset.compte && !mouvementCalme && observateur !== null) {
-    aSurveiller[i].textContent = '0';
-  }
   surveiller(aSurveiller[i]);
 }
 chargerCartes();

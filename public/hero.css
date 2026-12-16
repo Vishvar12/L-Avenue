@@ -94,7 +94,7 @@
   to   { transform: translateY(calc(7 * var(--u))) rotate(calc(var(--r, 0deg) + 3deg)); }
 }
 
-/* Infos en direct depuis l'API + le bouton de la diapo */
+/* L'accroche sous la diapo L'Avenue */
 .av-infos {
   position: absolute;
   left: 50%;
@@ -107,36 +107,16 @@
   gap: 10px;
   flex-wrap: wrap;
 }
-.av-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  border: 1.5px solid currentColor;
-  font: 700 max(13px, calc(16 * var(--u))) / 1.2 'Archivo', sans-serif;
-  white-space: nowrap;
+ 
+/* Diapo L'Avenue : ce qu'est le lieu, en une ligne (le grand mot seul ne le dit pas) */
+.av-accroche {
+  flex-basis: 100%;
+  margin: 0 0 4px;
+  text-align: center;
+  font: 700 max(15px, calc(22 * var(--u))) / 1.25 'Archivo', sans-serif;
+  text-wrap: balance;
 }
-.av-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 
-.av-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 22px;
-  min-height: max(40px, calc(46 * var(--u)));
-  border: 0;
-  border-radius: 999px;
-  background: var(--cta-fond);
-  color: var(--cta-txt);
-  font: 800 max(14px, calc(17 * var(--u))) / 1 'Archivo', sans-serif;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s;
-}
-.av-cta svg { width: 18px; height: 18px; transition: transform .3s; }
-.av-cta:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(0, 0, 0, .18); }
-.av-cta:hover svg { transform: translateY(3px); }
 
 /* ---------- Interface (onglets, flèches, barre de progression) ---------- */
 .av-ui { position: absolute; inset: 0; z-index: 10; pointer-events: none; color: var(--ui); transition: color .6s; }
@@ -153,8 +133,10 @@
   font-weight: 800;
   font-size: calc(19 * var(--n));
 }
-.av-tabs button { position: relative; padding: calc(6 * var(--n)) 0; white-space: nowrap; opacity: .75; transition: opacity .3s; }
-.av-tabs button:hover, .av-tabs button[aria-current="true"] { opacity: 1; }
+/* Onglets toujours opaques (contraste AA) : l'onglet actif est signalé par le trait dessous */
+.av-tabs button { position: relative; padding: calc(6 * var(--n)) 0; white-space: nowrap; }
+/* Diapo Braises : fond rouge foncé sous les onglets, pour que le texte blanc passe AA */
+.av-hero[data-diapo="braises"] .av-tabs { background: #BF3220; border-radius: 999px; padding-inline: 18px; transition: background-color .6s; }
 .av-line {
   position: absolute;
   left: 0;
@@ -194,6 +176,21 @@
 }
 .av-progress span { display: block; height: 100%; width: 100%; background: currentColor; transform-origin: left; transform: scaleX(0); }
 
+/* Bouton pause du défilement automatique (à droite de la barre de progression) */
+.av-pause {
+  position: absolute;
+  left: calc(50% + 72 * var(--n));
+  bottom: calc(1 * var(--n));
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.av-pause svg { grid-area: 1 / 1; width: 18px; height: 18px; }
+.av-pause .i-lecture, .av-pause[aria-pressed="true"] .i-pause { display: none; }
+.av-pause[aria-pressed="true"] .i-lecture { display: block; }
+
 /* Entrée de la page : l'interface monte et apparaît */
 .av-hero.is-loading .av-rise { opacity: 0; translate: 0 14px; }
 .av-rise { transition: opacity 1s cubic-bezier(.22, .8, .3, 1), translate 1s cubic-bezier(.22, .8, .3, 1); }
@@ -212,9 +209,9 @@
   .av-prev { left: 8px; }
   .av-next { right: 8px; }
   .av-progress { bottom: 33px; width: 90px; }
+  .av-pause { left: calc(50% + 52px); bottom: 14px; }
   .av-infos { gap: 6px; }
-  .av-pill { padding: 5px 10px; gap: 6px; }
-}
+  }
 @media (max-width: 420px) {
   .av-tabs { gap: 12px; font-size: 14px; }
 }

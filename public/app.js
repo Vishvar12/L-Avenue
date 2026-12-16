@@ -4,6 +4,8 @@
    - les filtres veggie, vegan, ≤ 10 € et sans gluten appellent GET /api/menus
    - le paiement envoie POST /api/orders
    - le suivi interroge GET /api/orders/{code} toutes les 5 secondes (polling)
+   - la Formule L'Avenue (−2 €) suit la règle de formule.js, chargé avant ce fichier
+   - le code de suivi est gardé dans sessionStorage : recharger la page ne perd pas la commande
    Code volontairement simple : fonctions, boucles for, if/else, fetch avec .then().
    ========================================================= */
 
@@ -17,17 +19,29 @@ const API = 'api/index.php';
 // Le polling : toutes les 5 secondes, le téléphone redemande l'état de sa commande
 const INTERVALLE_SUIVI = 5000;
 
-// Numéro de table : lu dans l'adresse (le QR code de la table contient ?table=12).
-// Sans paramètre, on prend la table 24 de la maquette.
+// Numéro de table : lu dans l'adresse (le QR code de la table contient ?table=12),
+// puis gardé pour l'onglet. Sans QR code, on demande au client (0 = pas encore choisie).
+const NB_TABLES = 100;
+const CLE_TABLE = 'lavenue_table';
+function tableValide(n) {
+  return Number.isInteger(n) && n >= 1 && n <= NB_TABLES;
+}
+function garderTable(n) {
+  try { sessionStorage.setItem(CLE_TABLE, String(n)); } catch (e) { /* navigation privée : tant pis */ }
+}
 function lireTable() {
   const parametres = new URLSearchParams(window.location.search);
   const table = Number(parametres.get('table'));
-  if (Number.isInteger(table) && table >= 1 && table <= 100) {
+  if (tableValide(table)) {
+    garderTable(table);
     return table;
   }
-  return 24;
+  let gardee = 0;
+  try { gardee = Number(sessionStorage.getItem(CLE_TABLE)); } catch (e) { gardee = 0; }
+  if (tableValide(gardee)) { return gardee; }
+  return 0;
 }
-const TABLE = lireTable();
+let TABLE = lireTable();
 
 // Click & collect : le QR de la vitrine ouvre la page avec ?retrait=1 (commande à emporter)
 function lireRetrait() {
@@ -67,29 +81,45 @@ function creneauxDuJour() {
 
 // L'univers de chaque resto (logo, couleurs, accroche) reste dans la maquette.
 // Les plats, eux, sont chargés depuis l'API (plats: [] au départ).
+// cat : catégorie (signalétique) ; tag : baseline du menu (libellés validés par le groupe, v3)
 const RESTOS = {
-  yoru:    { id: 1, num: 'N°1', cat: 'Asie',          logo: 'YORU',     tag: 'Tokyo night',           attente: 12, info: '6 pays d\'Asie, tous les jours', plats: [] },
-  braises: { id: 2, num: 'N°2', cat: 'Burgers',       logo: 'BRAISES',  tag: 'Smash & grill',         attente: 8,  info: 'Smash burgers et bowls',          plats: [] },
-  escale:  { id: 3, num: 'N°3', cat: 'Cuisine votée', logo: 'L\'Escale', tag: 'Vol du mois',          attente: 10, info: 'Ce mois-ci : Mexique',             plats: [] },
-  spot:    { id: 4, num: 'N°4', cat: 'Sport',         logo: 'SPOT',     tag: 'Fuel · bowls · shakes', attente: 6,  info: '−10 % avec ta carte de salle',     plats: [] },
-  fika:    { id: 5, num: 'N°5', cat: 'Café dessert',  logo: 'fika',     tag: 'Kaffe & bullar',        attente: 3,  info: 'Café, bullar et douceurs',         plats: [] }
+  yoru:    { id: 1, num: 'N°1', cat: 'Asie de nuit',    logo: 'YORU',      tag: '6 pays · 12 plats · 3 versions', attente: 12, info: 'Japon, Chine, Corée, Thaïlande, Vietnam, Indonésie', plats: [] },
+  braises: { id: 2, num: 'N°2', cat: 'Burgers',         logo: 'BRAISES',   tag: 'Smash & grill',                  attente: 8,  info: 'Smash burgers et bowls',          plats: [] },
+  escale:  { id: 3, num: 'N°3', cat: 'Cuisine votée',   logo: 'L\'Escale', tag: 'Lignes gourmandes',              attente: 10, info: 'Vol ESC 01 : Mexique',             plats: [] },
+  spot:    { id: 4, num: 'N°4', cat: 'Sport',           logo: 'SPOT',      tag: 'Fuel · bowls · shakes',          attente: 6,  info: 'Partenariat salles de sport : −10 % avec ta carte de salle', plats: [] },
+  fika:    { id: 5, num: 'N°5', cat: 'Café & desserts', logo: 'fika',      tag: 'Kaffe & bullar',                 attente: 3,  info: 'Café, bullar et douceurs',         plats: [] },
+  fizz:    { id: 6, num: 'Bar', cat: 'Bar central',     logo: 'Fizz',      tag: 'Sans alcool & bubble tea',       attente: 3,  info: 'Au centre de la halle',            plats: [] }
 };
-const ORDRE = ['yoru', 'braises', 'escale', 'spot', 'fika'];
+const ORDRE = ['yoru', 'braises', 'escale', 'spot', 'fika', 'fizz'];
 
-// Les 4 statuts de l'API, dans l'ordre, et leur libellé à l'écran
+// Les 4 statuts de l'API, dans l'ordre. Le client voit les 3 étapes de la charte
+// (Reçue, En préparation, Prête) ; « servie » est affiché « Récupérée ».
 const STATUTS = ['recue', 'en_preparation', 'prete', 'servie'];
-const ETAPES = ['Reçue', 'En prépa', 'Prête', 'Récupérée'];
+const ETAPES = ['Reçue', 'En préparation', 'Prête', 'Récupérée'];
+
+// Le code de suivi de la commande en cours, gardé tant que l'onglet est ouvert
+const CLE_SUIVI = 'lavenue_suivi';
+function garderSuivi(code) {
+  try { sessionStorage.setItem(CLE_SUIVI, code); } catch (e) { /* navigation privée : tant pis */ }
+}
+function lireSuivi() {
+  try { return sessionStorage.getItem(CLE_SUIVI); } catch (e) { return null; }
+}
+function oublierSuivi() {
+  try { sessionStorage.removeItem(CLE_SUIVI); } catch (e) { /* rien à faire */ }
+}
 
 /* ---------- 2. L'état de l'application ---------- */
 const etat = {
-  resto: 'braises',   // resto affiché dans le menu
-  filtre: 'tout',     // tout, veggie, vegan, petitprix, viande, prot, sansgluten, sanslait
+  resto: '',          // stand affiché dans le menu ('' = pas encore choisi)
+  filtre: 'tout',     // tout, veggie, vegan, sansgluten, petitprix (les mêmes 5 filtres que sur le site)
   chargement: false,  // true pendant un appel à l'API
   erreurMenu: '',     // message si l'API ne répond pas
   panier: [],         // lignes : { platId, resto, nom, regime, kcal, prot, prix, qte }
   commande: null,     // créée au paiement : { id, code, table, retrait, groupes }
   retraitPrenom: '',  // click & collect : le prénom appelé au comptoir
-  retraitHeure: ''    // click & collect : le créneau choisi, ex. "12:30"
+  retraitHeure: '',   // click & collect : le créneau choisi, ex. "12:30"
+  erreurPrenom: false // click & collect : prénom oublié au moment de payer
 };
 let minuteur = null;
 
@@ -98,7 +128,14 @@ function euros(n) {
   return n.toFixed(2).replace('.', ',') + ' €';
 }
 
-function picto(regime) {
+// cle : le stand. Yoru dessine ses pictos en feuilles (charte Yoru) ; les autres gardent ■ ○ △.
+function picto(regime, cle) {
+  if (cle === 'yoru' && regime === 'veggie') {
+    return '<img class="pi pi-feuille" src="kit/01-Yoru/yoru-feuille-veggie.svg" alt="" width="14" height="14">';
+  }
+  if (cle === 'yoru' && regime === 'vegan') {
+    return '<img class="pi pi-feuille" src="kit/01-Yoru/yoru-feuille-vegan.svg" alt="" width="20" height="14">';
+  }
   if (regime === 'viande') {
     return '<span class="pi pi-viande" aria-hidden="true"></span>';
   }
@@ -128,29 +165,44 @@ const NOMS_ALLERGENES = {
   celeri: 'céleri', lupin: 'lupin', sulfites: 'sulfites'
 };
 
-// La ligne « Allergènes : gluten, lait » affichée sur chaque plat
-function texteAllergenes(liste) {
-  if (liste.length === 0) {
-    return '<b>Allergènes :</b> aucun des 14 allergènes majeurs';
-  }
+// Le numéro réglementaire de chaque allergène (1 à 14), comme sur les menus imprimés
+const NUMEROS_ALLERGENES = {
+  gluten: 1, crustaces: 2, oeuf: 3, poisson: 4, arachide: 5, soja: 6, lait: 7,
+  fruits_a_coque: 8, celeri: 9, moutarde: 10, sesame: 11, sulfites: 12, lupin: 13, mollusques: 14
+};
+
+// « gluten (1), œuf (3) » : le nom en clair, puis le numéro des menus
+function listeAllergenes(liste) {
   let noms = '';
   for (let i = 0; i < liste.length; i++) {
     let nom = liste[i];
     if (NOMS_ALLERGENES[nom]) { nom = NOMS_ALLERGENES[nom]; }
+    if (NUMEROS_ALLERGENES[liste[i]]) { nom = nom + ' (' + NUMEROS_ALLERGENES[liste[i]] + ')'; }
     if (i > 0) { noms = noms + ', '; }
     noms = noms + nom;
   }
-  return '<b>Allergènes :</b> ' + noms;
+  return noms;
 }
 
-// Les filtres veggie, vegan, ≤ 10 € et sans gluten sont faits par l'API.
-// « Viande », « +30 g prot. » et « Sans lait » n'existent pas dans l'API : on les fait ici, dans le navigateur.
-function passeLeFiltre(v) {
-  if (etat.filtre === 'viande') { return v.regime === 'viande'; }
-  if (etat.filtre === 'prot') { return v.prot >= 30; }
-  // Sans lait : on cache les versions dont la liste d'allergènes contient « lait »
-  if (etat.filtre === 'sanslait') { return !contient(v.allergenes, 'lait'); }
-  return true;
+// La ligne « Allergènes : gluten (1), lait (7) » affichée sur chaque version d'un plat
+function texteAllergenes(liste) {
+  if (liste.length === 0) {
+    return '<b>Allergènes :</b> aucun des 14 allergènes réglementaires';
+  }
+  return '<b>Allergènes :</b> ' + listeAllergenes(liste);
+}
+
+// Les pictos « sans gluten » et « fait maison » à côté du nom d'un plat
+function pictosPlat(plat) {
+  let html = '';
+  if (plat.sansGluten) {
+    html += '<span class="pi-masque" style="--src:url(kit/00-LAvenue/picto-sans-gluten.svg)" role="img" aria-label="Sans gluten" title="Sans gluten"></span>';
+  }
+  if (plat.faitMaison) {
+    html += '<span class="pi-masque" style="--src:url(kit/00-LAvenue/picto-fait-maison.svg)" role="img" aria-label="Fait maison" title="Fait maison"></span>';
+  }
+  if (html === '') { return ''; }
+  return '<span class="pictos-plat">' + html + '</span>';
 }
 
 // Retrouve la clé d'un resto ('fika') à partir de son numéro dans l'API (5)
@@ -167,22 +219,52 @@ function annoncer(texte) {
   document.getElementById('live').textContent = texte;
 }
 
-function toast(texte) {
+// sansCoche : pour un message qui n'est pas une réussite (pas de ✓ devant)
+function toast(texte, sansCoche) {
   const t = document.getElementById('toast');
   t.innerHTML = '<span class="ok" aria-hidden="true">✓</span>' + texte;
+  if (sansCoche) { t.textContent = texte; }
   t.hidden = false;
   setTimeout(function () { t.hidden = true; }, 3200);
 }
 
-// La devanture du stand (dessin SVG du kit des chartes)
+// La devanture du stand (dessin SVG du kit des chartes).
+// Le bar Fizz n'a pas de devanture dans le kit : un petit panneau vert citron dessiné en CSS.
 const DEVANTURES = { yoru: 1, braises: 2, escale: 3, spot: 4, fika: 5 };
 const FICHIERS_DEVANTURES = { yoru: 'yoru', braises: 'braises', escale: 'lescale', spot: 'spot', fika: 'fika' };
 function devanture(cle, classe) {
+  if (cle === 'fizz') {
+    return '<span class="' + classe + ' dev-fizz" aria-hidden="true">Fizz</span>';
+  }
   return '<img class="' + classe + '" src="kit/00-LAvenue/devanture-' + DEVANTURES[cle] + '-' + FICHIERS_DEVANTURES[cle] + '.svg" alt="" width="170" height="200">';
+}
+
+// Le logo du stand (kit des chartes), lisible sur fond blanc. Fizz n'a pas de logo : son nom en vert citron.
+const LOGOS = {
+  yoru: 'kit/01-Yoru/yoru-logo-horizontal.svg',
+  braises: 'kit/02-Braises/braises-wordmark.svg',
+  escale: 'kit/03-LEscale/lescale-logo.svg',
+  spot: 'kit/04-Spot/spot-logo.svg',
+  fika: 'kit/05-Fika/fika-wordmark.svg'
+};
+function logoStand(cle) {
+  if (cle === 'fizz') {
+    return '<span class="logo-stand logo-fizz">Fizz</span>';
+  }
+  return '<img class="logo-stand logo-' + cle + '" src="' + LOGOS[cle] + '" alt="' + RESTOS[cle].logo + '">';
 }
 
 // Lit la réponse de l'API. Si le code HTTP n'est pas 2xx, on lance une erreur
 // avec le message renvoyé par l'API ({ "erreur": "..." }).
+// Message pour le client quand fetch échoue sans réponse (réseau coupé, serveur éteint)
+function messageReseau(erreur) {
+  if (erreur instanceof TypeError) {
+    console.warn(erreur);
+    return 'Le serveur ne répond pas. Vérifie ta connexion au Wi-Fi de L\'Avenue, puis réessaie.';
+  }
+  return erreur.message;
+}
+
 function lireReponse(reponse) {
   return reponse.json().then(function (donnees) {
     if (!reponse.ok) {
@@ -202,13 +284,17 @@ function afficherRestos() {
     const r = RESTOS[cle];
     let actif = 'false';
     if (cle === etat.resto) { actif = 'true'; }
+    let adresse = r.num + ' · ' + r.cat;
+    if (cle === 'fizz') { adresse = r.cat; }
     html += '<button type="button" class="resto-row t-' + cle + '" data-resto="' + cle + '" aria-current="' + actif + '">' +
       devanture(cle, 'resto-dev') +
-      '<span class="r-info"><span class="etiquette">' + r.num + ' · ' + r.cat + '</span>' +
-      '<span class="r-name nom-stand">' + r.logo + '</span><span class="r-txt">' + r.info + '</span></span>' +
+      '<span class="r-info"><span class="etiquette">' + adresse + '</span>' +
+      '<span class="r-name nom-stand">' + r.logo + '</span><span class="r-txt">' + r.tag + '</span></span>' +
       '<span class="r-meta">≈ ' + r.attente + ' min</span></button>';
   }
   document.getElementById('restoList').innerHTML = html;
+  // Aucun stand choisi : grandes tuiles. Un stand choisi : les tuiles deviennent une barre de raccourcis.
+  document.getElementById('order').classList.toggle('stand-choisi', etat.resto !== '');
 }
 
 /* ---------- 6. Charger un menu depuis l'API ---------- */
@@ -228,7 +314,12 @@ function regrouperPlats(lignes) {
       }
     }
     if (plat === null) {
-      plat = { cle: 'p' + l.id, rubrique: l.rubrique, nom: l.nom, desc: l.description, prix: l.prix, versions: [] };
+      plat = {
+        cle: 'p' + l.id, rubrique: l.rubrique, nom: l.nom, desc: l.description, prix: l.prix, versions: [],
+        type: l.type || 'plat',                          // plat, accompagnement, dessert ou boisson (Formule L'Avenue)
+        sansGluten: contient(l.labels, 'sans_gluten'),
+        faitMaison: l.fait_maison === true
+      };
       plats.push(plat);
     }
 
@@ -252,6 +343,10 @@ function regrouperPlats(lignes) {
 
 // Choisit la bonne route selon le filtre, puis affiche le menu reçu
 function chargerMenu() {
+  if (etat.resto === '') {
+    afficherMenu();
+    return;
+  }
   const r = RESTOS[etat.resto];
   let adresse = API + '/stands/' + r.id + '/menu';
   if (etat.filtre === 'veggie') {
@@ -282,7 +377,8 @@ function chargerMenu() {
     })
     .catch(function (erreur) {
       etat.chargement = false;
-      etat.erreurMenu = 'Le menu n\'a pas pu être chargé (' + erreur.message + '). Vérifie ta connexion au Wi-Fi de L\'Avenue.';
+      console.warn(erreur);
+      etat.erreurMenu = 'La carte ne se charge pas. Vérifie ta connexion au Wi-Fi de L\'Avenue, puis réessaie.';
       afficherMenu();
     });
 }
@@ -290,6 +386,10 @@ function chargerMenu() {
 /* ---------- 7. Commande : afficher le menu d'un resto ---------- */
 function afficherMenu() {
   const cle = etat.resto;
+  if (cle === '') {
+    document.getElementById('menu').innerHTML = '<p class="empty">Choisis un stand dans la liste pour voir sa carte.</p>';
+    return;
+  }
   const r = RESTOS[cle];
   let html = '<div class="menu-stand t-' + cle + '"><div class="menu-banner">' + devanture(cle, 'menu-dev') +
     '<div class="menu-banner-in"><span class="etiquette">' + r.num + ' · ' + r.tag + '</span>' +
@@ -305,7 +405,8 @@ function afficherMenu() {
     return;
   }
   if (etat.erreurMenu !== '') {
-    document.getElementById('menu').innerHTML = html + '<p class="empty">' + etat.erreurMenu + '</p></div>';
+    document.getElementById('menu').innerHTML = html + '<div class="empty"><p>' + etat.erreurMenu + '</p>' +
+      '<button type="button" class="bouton bouton-petit" data-reessayer>Réessayer</button></div></div>';
     return;
   }
 
@@ -315,10 +416,10 @@ function afficherMenu() {
   for (let p = 0; p < r.plats.length; p++) {
     const plat = r.plats[p];
 
-    // On garde seulement les versions qui passent le filtre
+    // Les versions affichées (le filtre a déjà été fait par l'API)
     const visibles = [];
     for (let v = 0; v < plat.versions.length; v++) {
-      if (passeLeFiltre(plat.versions[v])) { visibles.push(v); }
+      visibles.push(v);
     }
     if (visibles.length === 0) { continue; }
     nbAffiches++;
@@ -331,7 +432,7 @@ function afficherMenu() {
 
     const premiere = plat.versions[visibles[0]];
     html += '<article class="item" data-plat="' + p + '" style="--i:' + nbAffiches + '">' +
-      '<div class="item-head"><h3 class="item-nom">' + plat.nom + '</h3><span class="price">' + euros(plat.prix) + '</span></div>';
+      '<div class="item-head"><h3 class="item-nom">' + plat.nom + ' ' + pictosPlat(plat) + '</h3><span class="price">' + euros(plat.prix) + '</span></div>';
     if (plat.desc !== '') { html += '<p class="item-desc">' + plat.desc + '</p>'; }
 
     if (plat.versions.length > 1) {
@@ -341,7 +442,7 @@ function afficherMenu() {
         let coche = '';
         if (k === 0) { coche = ' checked'; }
         html += '<label class="version"><input type="radio" name="v-' + plat.cle + '" value="' + visibles[k] + '"' + coche + '>' +
-          picto(v.regime) + '<span class="v-label">' + v.nom + '</span><span class="v-num">' + v.kcal + ' kcal · ' + v.prot + ' g</span></label>';
+          picto(v.regime, cle) + '<span class="v-label">' + v.nom + '</span><span class="v-num">' + v.kcal + ' kcal · ' + v.prot + ' g</span></label>';
       }
       html += '</fieldset>';
     } else {
@@ -351,12 +452,15 @@ function afficherMenu() {
     html += '<p class="item-error" role="alert" hidden></p>' +
       '<p class="item-allergenes">' + texteAllergenes(premiere.allergenes) + '</p>' +
       '<div class="item-foot"><span class="item-badge">' + badge(premiere.kcal, premiere.prot) + '</span>' +
-      '<button type="button" class="bouton bouton-stand bouton-petit add">+ Ajouter</button></div></article>';
+      '<button type="button" class="add plat-ajout" aria-label="Ajouter ' + plat.nom + ' au panier">' +
+        '<svg class="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' +
+        '<svg class="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' +
+      '</button></div></article>';
   }
   html += '</div>';
 
   if (nbAffiches === 0) {
-    html += '<p class="empty">Rien ici avec ce filtre. Essaie « Tout » ou un autre resto.</p>';
+    html += '<p class="empty">Rien ici avec ce filtre. Essaie « Tout » ou un autre stand.</p>';
   }
   html += '</div>';
   document.getElementById('menu').innerHTML = html;
@@ -370,7 +474,32 @@ function versionChoisie(carte) {
 }
 
 /* ---------- 8. Ajouter au panier (micro-interactions : ajout et erreur) ---------- */
+
+// Une commande est « terminée » quand chaque stand l'a servie (ou que le client l'a récupérée)
+function commandeTerminee() {
+  for (let i = 0; i < etat.commande.groupes.length; i++) {
+    const g = etat.commande.groupes[i];
+    if (g.etape < 3 && !g.recupere) { return false; }
+  }
+  return true;
+}
+
+// Avant chaque ajout : pas de nouvelle commande tant que la précédente est en cours
+function peutAjouter() {
+  if (etat.commande === null) { return true; }
+  if (commandeTerminee()) {
+    // La commande précédente est finie : on repart d'un panier neuf
+    clearInterval(minuteur);
+    oublierSuivi();
+    etat.commande = null;
+    return true;
+  }
+  toast('Ta commande est en cours. Tu pourras recommander quand tout sera récupéré.', true);
+  return false;
+}
+
 function ajouter(carte, bouton) {
+  if (!peutAjouter()) { return; }
   const p = Number(carte.dataset.plat);
   const v = versionChoisie(carte);
   const plat = RESTOS[etat.resto].plats[p];
@@ -403,16 +532,12 @@ function ajouter(carte, bouton) {
     // On recopie ce qu'il faut afficher : le panier ne dépend plus du menu affiché (qui change avec les filtres)
     let nom = plat.nom;
     if (plat.versions.length > 1) { nom = plat.nom + ' · ' + ver.nom; }
-    etat.panier.push({ platId: ver.id, resto: etat.resto, nom: nom, regime: ver.regime, kcal: ver.kcal, prot: ver.prot, prix: ver.prix, qte: 1 });
+    etat.panier.push({ platId: ver.id, resto: etat.resto, nom: nom, regime: ver.regime, kcal: ver.kcal, prot: ver.prot, prix: ver.prix, qte: 1, type: plat.type, allergenes: ver.allergenes });
   }
 
-  const texteAvant = bouton.textContent;
-  bouton.textContent = '✓ Ajouté';
-  bouton.classList.add('added');
-  setTimeout(function () {
-    bouton.textContent = texteAvant;
-    bouton.classList.remove('added');
-  }, 1000);
+  // Le + devient ✓ un instant (même effet que sur le site)
+  bouton.classList.add('ajoute');
+  setTimeout(function () { bouton.classList.remove('ajoute'); }, 1200);
 
   annoncer(plat.nom + ' ' + ver.nom + ' ajouté au panier');
   majPanier(true);
@@ -427,7 +552,9 @@ function totalPanier() {
     total += etat.panier[i].prix * etat.panier[i].qte;
     nb += etat.panier[i].qte;
   }
-  return { total: total, nb: nb };
+  let remise = 0;
+  if (formuleAvenue(etat.panier)) { remise = REMISE_FORMULE; }
+  return { total: total - remise, nb: nb, remise: remise, sousTotal: total };
 }
 
 function majPanier(animer) {
@@ -486,32 +613,47 @@ function afficherPanier(message) {
     for (let j = 0; j < etat.panier.length; j++) {
       const l = etat.panier[j];
       if (l.resto !== cle) { continue; }
-      lignes += '<div class="line">' + picto(l.regime) + '<span class="line-name">' + l.nom + '</span><b class="price">' + euros(l.prix * l.qte) + '</b>' +
+      let allergenes = 'Allergènes : aucun';
+      if (l.allergenes && l.allergenes.length > 0) { allergenes = 'Allergènes : ' + listeAllergenes(l.allergenes); }
+      lignes += '<div class="line">' + picto(l.regime, l.resto) + '<span class="line-name">' + l.nom + '</span><b class="price">' + euros(l.prix * l.qte) + '</b>' +
         '<span class="line-num">' + l.kcal + ' kcal · ' + l.prot + ' g prot.</span>' +
-        '<span class="stepper"><button type="button" data-moins="' + j + '" aria-label="Retirer un">−</button><span>' + l.qte + '</span><button type="button" data-plus="' + j + '" aria-label="Ajouter un">+</button></span></div>';
+        '<span class="line-allergenes">' + allergenes + '</span>' +
+        '<span class="stepper"><button type="button" data-moins="' + j + '" aria-label="Retirer un ' + l.nom + '">−</button><span>' + l.qte + '</span><button type="button" data-plus="' + j + '" aria-label="Ajouter un ' + l.nom + '">+</button></span></div>';
     }
     if (lignes !== '') {
       nbRestos++;
-      html += '<div class="cart-group"><div class="cart-group-head t-' + cle + '"><span class="nom-stand">' + RESTOS[cle].logo + '</span><span class="etiquette">' + RESTOS[cle].num + ' · ≈ ' + RESTOS[cle].attente + ' min</span></div>' + lignes + '</div>';
+      html += '<div class="cart-group t-' + cle + '"><div class="cart-group-head">' + logoStand(cle) + '<span class="etiquette">Retrait ' + RESTOS[cle].num + ' · ≈ ' + RESTOS[cle].attente + ' min</span></div>' + lignes + '</div>';
     }
   }
 
-  let titre = '1 resto, 1 paiement.';
-  if (nbRestos > 1) { titre = nbRestos + ' restos, 1 seul paiement.'; }
+  let titre = '1 stand, 1 paiement.';
+  if (nbRestos > 1) { titre = nbRestos + ' stands, 1 seul paiement.'; }
+
+  // Formule L'Avenue : la remise, ou l'astuce pour l'obtenir
+  let formule = '';
+  if (t.remise > 0) {
+    formule = '<div class="formule"><span>Formule L\'Avenue</span><b>−' + euros(t.remise) + '</b></div>';
+  } else if (formuleProche(etat.panier)) {
+    formule = '<p class="formule-astuce">Ajoute une boisson ou un dessert d\'un autre stand (Fika, bar Fizz…) : −2 € avec la Formule L\'Avenue.</p>';
+  }
 
   let erreur = '';
   if (message !== '') {
     erreur = '<p class="item-error" role="alert"><span>' + message + '</span></p>';
   }
 
-  zone.innerHTML = '<h2 class="titre-av cart-title">' + titre + '</h2>' + html +
-    '<p class="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5v.2"/></svg>' +
-    '<span>Un allergène ? Chaque plat affiche les 14 allergènes réglementaires sur sa fiche.</span></p>' +
+  // Où récupérer sa commande : toujours au comptoir de chaque stand (pas de service à table)
+  let retrait = 'Retrait au comptoir de chaque stand, pas de service à table. On te prévient pour chacun.';
+  if (RETRAIT) { retrait = 'Retrait au comptoir de chaque stand, à l\'heure choisie. On te prévient pour chacun.'; }
+
+  zone.innerHTML = '<h2 class="titre-av cart-title">' + titre + '</h2>' + html + formule +
+    '<p class="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5v.2"/></svg>' +
+    '<span>Vérifie les allergènes : ils sont indiqués sous chaque plat, pour la version choisie (n° 1 à 14 du règlement).</span></p>' +
     blocRetrait() +
+    '<p class="retrait-info"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16l-1 10H5zM8 10V7a4 4 0 0 1 8 0v3"/></svg><span>' + retrait + '</span></p>' +
     '<div class="total"><span class="titre-av">Total</span><b>' + euros(t.total) + '</b></div>' + erreur +
-    '<div class="pay"><button type="button" class="bouton" data-payer="apple">Payer avec Apple Pay</button>' +
-    '<button type="button" class="bouton bouton-rose" data-payer="carte">Payer par carte · ' + euros(t.total) + '</button></div>' +
-    '<p class="secure">Pas de compte à créer · paiement simulé</p>';
+    '<div class="pay"><button type="button" class="bouton bouton-rose" data-payer="carte">Payer ' + euros(t.total) + '</button></div>' +
+    '<p class="secure">Paiement simulé · pas besoin de compte, le passeport se propose après le paiement</p>';
 }
 
 // Click & collect : le prénom et le créneau, affichés dans le panier (rien en mode « table »)
@@ -540,10 +682,18 @@ function blocRetrait() {
   const prenom = document.createElement('span');
   prenom.textContent = etat.retraitPrenom;
 
+  let invalide = '';
+  let messagePrenom = '';
+  if (etat.erreurPrenom) {
+    invalide = ' aria-invalid="true" aria-describedby="erreurPrenom"';
+    messagePrenom = '<p class="champ-erreur" id="erreurPrenom">Indique ton prénom : c\'est lui qu\'on appellera au comptoir.</p>';
+  }
+
   return '<div class="retrait">' +
-    '<p class="titre-av retrait-titre">À emporter</p>' +
+    '<p class="titre-av retrait-titre">Click &amp; collect</p>' +
     '<label class="champ-label" for="retraitPrenom">Ton prénom <small>(on t\'appelle au comptoir)</small></label>' +
-    '<input type="text" class="saisie" id="retraitPrenom" maxlength="40" autocomplete="given-name" value="' + prenom.innerHTML.replace(/"/g, '&quot;') + '">' +
+    '<input type="text" class="saisie" id="retraitPrenom" maxlength="40" autocomplete="given-name" value="' + prenom.innerHTML.replace(/"/g, '&quot;') + '"' + invalide + '>' +
+    messagePrenom +
     '<label class="champ-label" for="retraitHeure">Heure de retrait</label>' +
     '<select class="saisie" id="retraitHeure">' + options + '</select>' +
     '<p class="muted">Ta commande est préparée pour cette heure-là, et payée en ligne.</p>' +
@@ -567,11 +717,17 @@ function payer() {
     lignes.push({ plat_id: etat.panier[i].platId, quantite: etat.panier[i].qte });
   }
 
-  // Sur place : la table du QR code. À emporter : le prénom et le créneau.
+  // Sur place : la table du QR code (ou tapée par le client). À emporter : le prénom et le créneau.
+  if (!RETRAIT && TABLE === 0) {
+    ouvrirChoixTable();
+    return;
+  }
   let corps = { table: TABLE, lignes: lignes };
   if (RETRAIT) {
     if (etat.retraitPrenom.trim() === '') {
-      afficherPanier('Indique ton prénom : c\'est lui qu\'on appellera au comptoir.');
+      etat.erreurPrenom = true;
+      afficherPanier('');
+      document.getElementById('retraitPrenom').focus();
       return;
     }
     corps = { retrait: { prenom: etat.retraitPrenom.trim(), heure: etat.retraitHeure }, lignes: lignes };
@@ -591,26 +747,88 @@ function payer() {
     .then(lireReponse)
     .then(function (donnees) {
       // 201 : la commande est créée et découpée en une sous-commande par resto
-      etat.commande = { id: donnees.commande_id, code: donnees.code_suivi, table: donnees.table, retrait: donnees.retrait, groupes: [] };
+      etat.commande = creerCommande(donnees, donnees.code_suivi);
       majGroupes(donnees.sous_commandes);
       etat.panier = [];
+      garderSuivi(donnees.code_suivi);
 
-      let mot = ' restos.';
-      if (etat.commande.groupes.length === 1) { mot = ' resto.'; }
+      let mot = ' stands.';
+      if (etat.commande.groupes.length === 1) { mot = ' stand.'; }
       toast('Paiement validé. Commande envoyée à ' + etat.commande.groupes.length + mot);
       annoncer('Paiement validé');
 
       allerA('cart');
       majPanier(false);
       demarrerSuivi();
+      verifierPasseport();
     })
     .catch(function (erreur) {
       // 400 (plat en rupture...) ou serveur injoignable : on reste sur le panier avec le message
-      afficherPanier('Commande refusée : ' + erreur.message);
+      if (erreur instanceof TypeError) {
+        afficherPanier(messageReseau(erreur));
+      } else {
+        afficherPanier('Commande refusée : ' + erreur.message);
+      }
+      const boutonsApres = document.querySelectorAll('[data-payer]');
+      for (let i = 0; i < boutonsApres.length; i++) {
+        boutonsApres[i].disabled = false;
+      }
     });
 }
 
 /* ---------- 11. Suivi : GET /api/orders/{code} toutes les 5 secondes ---------- */
+
+// La commande en cours, à partir de la réponse de POST /orders ou de GET /orders/{code}
+function creerCommande(donnees, code) {
+  return {
+    id: donnees.commande_id, code: code, table: donnees.table, retrait: donnees.retrait,
+    remise: donnees.remise || 0, total: donnees.total, groupes: [],
+    creeLe: donnees.cree_le || '',
+    passeport: null,      // { tampons, sur, commandes, plats_offerts } si le client est connecté
+    connecte: false,
+    passeportFerme: false // « Plus tard » : on ne propose plus le passeport pour cette commande
+  };
+}
+
+// Le client est-il connecté ? Si oui, la commande est déjà sur son passeport (GET /clients/moi).
+// 401 = pas connecté : on lui proposera d'ajouter la commande à son passeport.
+function verifierPasseport() {
+  fetch(API + '/clients/moi', { credentials: 'same-origin' })
+    .then(function (reponse) {
+      if (!reponse.ok) { return null; }
+      return reponse.json();
+    })
+    .then(function (donnees) {
+      if (etat.commande === null) { return; }
+      if (donnees && donnees.passeport) {
+        etat.commande.connecte = true;
+        etat.commande.passeport = donnees.passeport;
+      }
+      afficherSuivi();
+    })
+    .catch(function () {
+      // Pas de réseau : le bloc passeport propose simplement de se connecter
+    });
+}
+
+// Recharger la page ne fait plus perdre la commande : on la retrouve avec son code de suivi
+function reprendreSuivi() {
+  const code = lireSuivi();
+  if (!code) { return; }
+  fetch(API + '/orders/' + code)
+    .then(lireReponse)
+    .then(function (donnees) {
+      etat.commande = creerCommande(donnees, code);
+      majGroupes(donnees.sous_commandes);
+      if (!document.getElementById('order').hidden) { allerA('cart'); } else { majPanier(false); }
+      demarrerSuivi();
+      verifierPasseport();
+    })
+    .catch(function () {
+      // Code inconnu ou trop ancien : on l'oublie
+      oublierSuivi();
+    });
+}
 
 // Met à jour les groupes (un par resto) à partir des sous-commandes renvoyées par l'API.
 // Si un groupe passe à « prête », on affiche l'alerte.
@@ -637,7 +855,7 @@ function majGroupes(sousCommandes) {
       }
     }
     if (groupe === null) {
-      groupe = { sousCommandeId: sc.id, resto: cleDuStand(sc.stand_id), plats: noms, etape: etape, recupere: false };
+      groupe = { sousCommandeId: sc.id, resto: cleDuStand(sc.stand_id), plats: noms, lignes: sc.lignes, etape: etape, recupere: false };
       etat.commande.groupes.push(groupe);
     } else {
       // Le passage à « prête » déclenche l'alerte client (une seule fois)
@@ -667,7 +885,7 @@ function suivre() {
       for (let i = 0; i < etat.commande.groupes.length; i++) {
         if (etat.commande.groupes[i].etape < 3) { toutServi = false; }
       }
-      if (toutServi) { clearInterval(minuteur); }
+      if (toutServi) { clearInterval(minuteur); oublierSuivi(); }
       afficherSuivi();
     })
     .catch(function () {
@@ -675,18 +893,43 @@ function suivre() {
     });
 }
 
+// « 2026-12-16 18:58:10 » -> « 16/12/2026 · 18:58 » (sans date de l'API : l'heure du téléphone)
+function dateDuBon(texte) {
+  if (texte && texte.length >= 16) {
+    return texte.slice(8, 10) + '/' + texte.slice(5, 7) + '/' + texte.slice(0, 4) + ' · ' + texte.slice(11, 16);
+  }
+  const d = new Date();
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear() +
+    ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+// Le bon de commande : un ticket, avec un bloc par stand (logo, plats, prix, avancement)
 function afficherSuivi() {
   const c = etat.commande;
+
   // Sur place : le numéro de table. À emporter : le créneau et le prénom.
-  let ou = 'table ' + c.table;
+  let ou = '<b>Table ' + c.table + '</b><span>Sur place · retrait au comptoir</span>';
   if (c.retrait) {
     const prenom = document.createElement('span');
     prenom.textContent = c.retrait.prenom;
-    ou = 'à emporter · retrait à ' + c.retrait.heure + ' au nom de ' + prenom.innerHTML;
+    ou = '<b>À emporter · ' + c.retrait.heure + '</b><span>Au nom de ' + prenom.innerHTML + '</span>';
   }
-  let html = '<h2 class="titre-av cart-title">C\'est parti !</h2>' +
-    '<p class="muted">Commande n°' + c.id + ' · ' + ou + '. Garde cette page ouverte : on te prévient pour chaque resto.</p><br>';
 
+  // L'état général, en une phrase
+  let nbPrets = 0;
+  let nbFinis = 0;
+  for (let i = 0; i < c.groupes.length; i++) {
+    let e = c.groupes[i].etape;
+    if (c.groupes[i].recupere) { e = 3; }
+    if (e >= 2) { nbPrets++; }
+    if (e === 3) { nbFinis++; }
+  }
+  let titre = 'C\'est parti !';
+  if (nbPrets > 0) { titre = 'Ça arrive !'; }
+  if (nbFinis === c.groupes.length) { titre = 'Bon appétit !'; }
+
+  let blocs = '';
+  let sousTotal = 0;
   for (let i = 0; i < c.groupes.length; i++) {
     const g = c.groupes[i];
     const r = RESTOS[g.resto];
@@ -695,51 +938,179 @@ function afficherSuivi() {
     let etape = g.etape;
     if (g.recupere) { etape = 3; }
 
-    let classe = 'track-card t-' + g.resto;
-    if (etape === 2) { classe += ' ready-card'; }
+    // Les plats du stand, avec quantité et prix
+    let lignes = '';
+    const liste = g.lignes || [];
+    for (let j = 0; j < liste.length; j++) {
+      const l = liste[j];
+      let prix = '';
+      if (l.prix_unitaire !== undefined) {
+        prix = euros(l.prix_unitaire * l.quantite);
+        sousTotal += l.prix_unitaire * l.quantite;
+      }
+      lignes += '<li><span class="bon-q">' + l.quantite + '×</span><span class="bon-nom">' + l.nom + '</span><b>' + prix + '</b></li>';
+    }
 
+    // Les 3 étapes de la charte : Reçue, En préparation, Prête
     let etapes = '';
-    for (let e = 0; e < ETAPES.length; e++) {
+    for (let e = 0; e < 3; e++) {
       let cl = '';
       if (e < etape) { cl = 'done'; }
       if (e === etape) { cl = 'now'; }
       etapes += '<li class="' + cl + '">' + ETAPES[e] + '</li>';
     }
 
-    let message = 'Encore ≈ ' + r.attente + ' min';
-    if (etape === 0) { message = 'Le resto a bien reçu ta commande'; }
-    if (etape === 2) { message = 'Prête ! Viens la chercher au ' + r.num; }
+    let comptoir = 'au ' + r.num;
+    if (g.resto === 'fizz') { comptoir = 'au bar Fizz'; }
+    let message = 'En cuisine · encore ≈ ' + r.attente + ' min';
+    if (etape === 0) { message = 'Le stand a bien reçu ta commande'; }
+    if (etape === 2) { message = 'Prête ! Viens la chercher ' + comptoir; }
     if (etape === 3) { message = 'Récupérée. Bon appétit !'; }
 
-    html += '<div class="' + classe + '"><div class="track-head"><span class="nom-stand">' + r.logo + '</span><span class="pastille">' + ETAPES[etape] + '</span></div>' +
-      '<p class="track-items">' + g.plats.join(', ') + '</p><ol class="steps">' + etapes + '</ol><p class="track-msg">' + message + '</p>';
+    let classe = 'bon-stand t-' + g.resto;
+    if (etape === 2) { classe += ' bon-pret'; }
+    if (etape === 3) { classe += ' bon-fini'; }
+
+    blocs += '<section class="' + classe + '">' +
+      '<div class="bon-stand-tete">' + logoStand(g.resto) + '<span class="bon-statut">' + ETAPES[etape] + '</span></div>' +
+      '<ul class="bon-lignes">' + lignes + '</ul>' +
+      '<ol class="steps">' + etapes + '</ol>' +
+      '<p class="bon-msg">' + message + '</p>';
     if (etape === 2) {
-      html += '<button type="button" class="bouton bouton-stand" data-recupere="' + i + '">C\'est récupéré</button>';
+      blocs += '<button type="button" class="bouton bouton-rose bouton-plein" data-recupere="' + i + '">C\'est récupéré</button>';
     }
-    html += '</div>';
+    blocs += '</section>';
   }
-  html += '<div class="signs"><span class="sign-pill">← N°1 – N°3</span><span class="sign-pill">N°4 – N°5 →</span></div>' +
-    '<button type="button" class="bouton bouton-contour bouton-plein" id="nouvelle">Nouvelle commande</button>';
+
+  // Les totaux : sous-total, Formule L'Avenue, total payé
+  let totaux = '';
+  if (c.remise > 0) {
+    totaux += '<p><span>Sous-total</span><span>' + euros(sousTotal) + '</span></p>' +
+      '<p class="bon-remise"><span>Formule L\'Avenue</span><span>−' + euros(c.remise) + '</span></p>';
+  }
+  totaux += '<p class="bon-total"><span>Total payé</span><b>' + euros(c.total) + '</b></p>';
+
+  // Nouvelle commande : seulement quand tout est récupéré
+  let fin = '<p class="bon-attente">Tu pourras passer une nouvelle commande quand tous les stands t\'auront servi.</p>';
+  if (commandeTerminee()) {
+    fin = '<button type="button" class="bouton bouton-rose bouton-plein" id="nouvelle">Nouvelle commande</button>';
+  }
+
+  const html = '<h2 class="titre-av cart-title">' + titre + '</h2>' +
+    '<article class="bon" aria-label="Bon de commande ' + c.id + '">' +
+      '<header class="bon-tete">' +
+        '<img src="kit/00-LAvenue/lavenue-logo-nuit.svg" alt="L\'Avenue" class="bon-logo" width="46" height="42">' +
+        '<div class="bon-titre"><span>Bon de commande</span><span class="bon-date">' + dateDuBon(c.creeLe) + '</span></div>' +
+        '<div class="bon-num"><span>Commande</span><b>' + c.id + '</b></div>' +
+      '</header>' +
+      '<div class="bon-ou">' + ou + '</div>' +
+      blocs +
+      '<div class="bon-totaux">' + totaux + '</div>' +
+      '<footer class="bon-pied"><span class="bon-code" aria-hidden="true"></span>' +
+        '<span>Suivi ' + String(c.code).slice(0, 8).toUpperCase() + ' · paiement simulé</span></footer>' +
+    '</article>' +
+    '<div class="signs"><span class="sign-pill">← N°1 – N°3</span><span class="sign-pill">N°4 – N°5 →</span></div>' +
+    blocPasseport() + fin;
   document.getElementById('cart').innerHTML = html;
 }
 
+// Passeport L'Avenue : 1 commande = 1 tampon, 6 tampons = 1 plat offert.
+// Connecté : la commande est déjà tamponnée. Sans compte : on propose de l'ajouter.
+function blocPasseport() {
+  const c = etat.commande;
+  if (c.passeportFerme) { return ''; }
+  let tampons = '';
+  let n = 0;
+  if (c.passeport) { n = c.passeport.tampons; }
+  for (let i = 0; i < 6; i++) {
+    let classe = 'tampon';
+    if (i < n) { classe += ' tamponne'; }
+    tampons += '<span class="' + classe + '" aria-hidden="true"></span>';
+  }
+  if (c.connecte) {
+    let texte = n + ' tampon';
+    if (n > 1) { texte = n + ' tampons'; }
+    return '<div class="passeport-bloc"><p class="etiquette">Passeport L\'Avenue</p>' +
+      '<p class="passeport-titre">Commande ajoutée à ton passeport · ' + texte + ' sur 6</p>' +
+      '<div class="tampons">' + tampons + '</div>' +
+      '<p class="muted">6 tampons = 1 plat offert, dans n\'importe quel stand.</p></div>';
+  }
+  return '<div class="passeport-bloc"><p class="etiquette">Passeport L\'Avenue</p>' +
+    '<p class="passeport-titre">Ajoute ta commande à ton passeport</p>' +
+    '<p class="muted">1 commande = 1 tampon, dans n\'importe quel stand. 6 tampons = 1 plat offert. Il suffit d\'un compte léger.</p>' +
+    '<div class="passeport-actions"><a class="bouton bouton-petit" href="compte.html?suivi=' + c.code + '&' + parametreRetour + '">Ajouter</a>' +
+    '<button type="button" class="bouton bouton-petit bouton-contour" id="passeportPlusTard">Plus tard</button></div></div>';
+}
+
 /* ---------- 12. Écran « Commande prête » ---------- */
+// Le numéro de commande n'a jamais « N° » : « N° » est réservé aux adresses des stands
+let focusAvantPret = null;
 function montrerPret(g) {
   const r = RESTOS[g.resto];
-  document.getElementById('readyText').textContent = g.plats.join(', ') + ' t\'attend au ' + r.num + ' · ' + r.logo + '.';
-  document.getElementById('readyNum').textContent = 'N°' + etat.commande.id;
+  let ou = 'au ' + r.num + ' · ' + r.logo;
+  if (g.resto === 'fizz') { ou = 'au bar Fizz, au centre de la halle'; }
+  document.getElementById('readyText').textContent = 'Ta commande ' + r.logo + ' est prête : ' + g.plats.join(', ') + '. Viens la chercher ' + ou + '.';
+  document.getElementById('readyNum').textContent = String(etat.commande.id);
   let panneau = '← N°1 – N°3';
   if (g.resto === 'spot' || g.resto === 'fika') { panneau = 'N°4 – N°5 →'; }
+  if (g.resto === 'fizz') { panneau = 'Bar Fizz · au centre'; }
   document.getElementById('readySign').textContent = panneau;
+  focusAvantPret = document.activeElement;
   document.getElementById('ready').hidden = false;
   document.getElementById('readyBtn').focus();
   if (navigator.vibrate) { navigator.vibrate([200, 100, 200]); }
+  jouerSonPret();
+}
+
+/* Le son « commande prête » : un petit carillon fabriqué par le navigateur (Web Audio, pas de fichier à charger).
+   Un navigateur ne joue un son qu'après un geste du client : on prépare donc le son au premier clic. */
+let contexteSon = null;
+function preparerSon() {
+  const Contexte = window.AudioContext || window.webkitAudioContext;
+  if (!Contexte) { return; }
+  if (contexteSon === null) { contexteSon = new Contexte(); }
+  if (contexteSon.state === 'suspended') { contexteSon.resume(); }
+}
+document.addEventListener('pointerdown', preparerSon, { once: true });
+document.addEventListener('keydown', preparerSon, { once: true });
+
+function jouerNote(frequence, debut, duree) {
+  const osc = contexteSon.createOscillator();
+  const volume = contexteSon.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = frequence;
+  // Attaque rapide puis extinction douce, comme une clochette
+  volume.gain.setValueAtTime(0.0001, debut);
+  volume.gain.exponentialRampToValueAtTime(0.35, debut + 0.02);
+  volume.gain.exponentialRampToValueAtTime(0.0001, debut + duree);
+  osc.connect(volume);
+  volume.connect(contexteSon.destination);
+  osc.start(debut);
+  osc.stop(debut + duree + 0.05);
+}
+
+function jouerSonPret() {
+  if (contexteSon === null) { return; }
+  const t = contexteSon.currentTime;
+  const notes = [1046.5, 1318.5, 1568, 2093];  // do, mi, sol, do : un accord qui monte
+  for (let fois = 0; fois < 2; fois++) {
+    for (let i = 0; i < notes.length; i++) {
+      jouerNote(notes[i], t + fois * 0.9 + i * 0.12, 0.6);
+    }
+  }
+}
+
+function fermerPret() {
+  document.getElementById('ready').hidden = true;
+  if (focusAvantPret && document.body.contains(focusAvantPret)) {
+    focusAvantPret.focus();
+  }
 }
 
 /* ---------- 13. Navigation ---------- */
 function allerA(etape) {
   document.getElementById('order').dataset.step = etape;
-  window.scrollTo(0, 0);
+  window.scrollTo({ top: 0, behavior: 'instant' });
   majPanier(false);
 }
 
@@ -747,23 +1118,31 @@ function changerVue(vue) {
   // Le navigateur sait animer le passage d'une vue à l'autre : on lui demande
   if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.documentElement.dataset.versVue = vue;
-    document.startViewTransition(function () { appliquerVue(vue); });
+    const transition = document.startViewTransition(function () { appliquerVue(vue); });
+    // Deux changements de vue très rapprochés : le navigateur saute le premier, ce n'est pas une erreur
+    transition.ready.catch(function () {});
   } else {
     appliquerVue(vue);
   }
 }
 
+const CLE_VUE = 'lavenue_vue';
 function appliquerVue(vue) {
+  try { sessionStorage.setItem(CLE_VUE, vue); } catch (e) { /* navigation privée : tant pis */ }
   const site = document.getElementById('site');
   const commande = document.getElementById('order');
   if (vue === 'order') {
     site.hidden = true;
     commande.hidden = false;
+    // Le focus va sur le titre de l'appli (sinon il resterait sur la page cachée)
+    document.getElementById('titreTable').focus({ preventScroll: true });
+    // Pas de QR code scanné : on demande d'abord le numéro de table
+    if (!RETRAIT && TABLE === 0) { ouvrirChoixTable(); }
   } else {
     site.hidden = false;
     commande.hidden = true;
   }
-  window.scrollTo(0, 0);
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function ouvrirResto(cle) {
@@ -810,11 +1189,23 @@ document.addEventListener('click', function (e) {
   // Paiement
   if (cible.closest('[data-payer]')) { payer(); return; }
 
+  // La carte ne s'est pas chargée : on réessaie
+  if (cible.closest('[data-reessayer]')) { chargerMenu(); return; }
+
   // Suivi
   const recup = cible.closest('[data-recupere]');
   if (recup) { etat.commande.groupes[Number(recup.dataset.recupere)].recupere = true; afficherSuivi(); return; }
-  if (cible.closest('#nouvelle')) { clearInterval(minuteur); etat.commande = null; allerA('restos'); return; }
+  if (cible.closest('#passeportPlusTard')) { etat.commande.passeportFerme = true; afficherSuivi(); return; }
+  if (cible.closest('#nouvelle')) { nouvelleCommande(); return; }
 });
+
+// « Nouvelle commande » : le bouton n'apparaît que quand tous les stands ont servi
+function nouvelleCommande() {
+  clearInterval(minuteur);
+  oublierSuivi();
+  etat.commande = null;
+  allerA('restos');
+}
 
 // Le badge nutrition et les allergènes suivent la version choisie
 document.getElementById('menu').addEventListener('change', function (e) {
@@ -829,12 +1220,70 @@ document.getElementById('menu').addEventListener('change', function (e) {
 
 document.getElementById('backBtn').addEventListener('click', function () {
   const etape = document.getElementById('order').dataset.step;
-  if (etape === 'cart') { allerA('menu'); } else { allerA('restos'); }
+  const telephone = window.matchMedia('(max-width: 899px)').matches;
+  if (telephone && etape === 'cart') { allerA('menu'); return; }
+  if (telephone && etape === 'menu') { allerA('restos'); return; }
+  changerVue('site');
+});
+// Le logo de l'appli ramène au site sans recharger la page (la commande en cours reste suivie)
+document.querySelector('.appbar-logo').addEventListener('click', function (e) {
+  e.preventDefault();
+  changerVue('site');
+});
+
+/* ---------- La table : « Vous êtes sur quelle table ? » ---------- */
+let focusAvantTable = null;
+function ouvrirChoixTable() {
+  focusAvantTable = document.activeElement;
+  const fenetre = document.getElementById('choixTable');
+  const champ = document.getElementById('numTable');
+  fenetre.hidden = false;
+  document.getElementById('erreurTable').hidden = true;
+  champ.removeAttribute('aria-invalid');
+  if (TABLE > 0) { champ.value = TABLE; } else { champ.value = ''; }
+  champ.focus();
+}
+function fermerChoixTable() {
+  document.getElementById('choixTable').hidden = true;
+  if (focusAvantTable && document.body.contains(focusAvantTable)) { focusAvantTable.focus(); }
+}
+document.getElementById('formTable').addEventListener('submit', function (e) {
+  e.preventDefault();
+  const champ = document.getElementById('numTable');
+  const n = Number(champ.value);
+  if (!tableValide(n)) {
+    document.getElementById('erreurTable').hidden = false;
+    champ.setAttribute('aria-invalid', 'true');
+    champ.focus();
+    return;
+  }
+  TABLE = n;
+  garderTable(n);
+  majTexteTable();
+  fermerChoixTable();
+  toast('Table ' + n + ' : c\'est noté.');
+});
+document.getElementById('choixTableRetour').addEventListener('click', function () {
+  fermerChoixTable();
+  changerVue('site');
+});
+document.getElementById('choixTable').addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') { fermerChoixTable(); changerVue('site'); }
+});
+// Changer de table : un clic sur la pastille « Table 12 »
+document.getElementById('pastilleTable').addEventListener('click', function () {
+  if (!RETRAIT) { ouvrirChoixTable(); }
 });
 document.getElementById('cartBtn').addEventListener('click', function () { allerA('cart'); });
 document.getElementById('cartBar').addEventListener('click', function () { allerA('cart'); });
-document.getElementById('readyBtn').addEventListener('click', function () {
-  document.getElementById('ready').hidden = true;
+document.getElementById('readyBtn').addEventListener('click', fermerPret);
+// Écran « prête » : Échap ferme ; Tab reste sur le seul bouton de l'écran (focus piégé)
+document.getElementById('ready').addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') { fermerPret(); return; }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    document.getElementById('readyBtn').focus();
+  }
 });
 document.getElementById('menuBtn').addEventListener('click', function () {
   const nav = document.getElementById('nav');
@@ -844,28 +1293,51 @@ document.getElementById('menuBtn').addEventListener('click', function () {
 });
 
 /* ---------- 15. Démarrage ---------- */
-// Les liens « Mon compte » gardent le numéro de table (ou le mode à emporter), pour revenir au bon endroit
-let parametreRetour = 'table=' + TABLE;
-if (RETRAIT) {
-  parametreRetour = 'retrait=1';
-  document.getElementById('titreTable').textContent = 'Salut ! Commande à emporter.';
-  document.getElementById('pastilleTable').textContent = 'À emporter';
-} else {
-  document.getElementById('titreTable').textContent = 'Salut ! Tu es à la table ' + TABLE + '.';
-  document.getElementById('pastilleTable').textContent = 'Table ' + TABLE;
+// Les textes qui dépendent de la table (titre, pastille, liens « Mon compte »)
+let parametreRetour = '';
+function majTexteTable() {
+  if (RETRAIT) {
+    parametreRetour = 'retrait=1';
+    document.getElementById('titreTable').textContent = 'Salut ! Commande en click & collect.';
+    document.getElementById('pastilleTable').textContent = 'Click & collect';
+  } else if (TABLE === 0) {
+    parametreRetour = '';
+    document.getElementById('titreTable').textContent = 'Salut ! Choisis ta table.';
+    document.getElementById('pastilleTable').textContent = 'Choisir ma table';
+  } else {
+    parametreRetour = 'table=' + TABLE;
+    document.getElementById('titreTable').textContent = 'Salut ! Tu es à la table ' + TABLE + '.';
+    document.getElementById('pastilleTable').textContent = 'Table ' + TABLE;
+  }
+  let lien = 'compte.html';
+  if (parametreRetour !== '') { lien = 'compte.html?' + parametreRetour; }
+  document.getElementById('lienCompteSite').href = lien;
+  document.getElementById('lienCompteCommande').href = lien;
 }
-document.getElementById('lienCompteSite').href = 'compte.html?' + parametreRetour;
-document.getElementById('lienCompteCommande').href = 'compte.html?' + parametreRetour;
+majTexteTable();
 
-// Ouverte par un QR code : on va directement à la commande (le client veut commander, pas lire l'accueil)
-if (ouverteParQrCode()) {
+// Au chargement : on revient sur la vue où était le client (site ou appli).
+// Première visite par un QR code : directement la commande (le client veut commander, pas lire l'accueil).
+let vueGardee = null;
+try { vueGardee = sessionStorage.getItem(CLE_VUE); } catch (e) { vueGardee = null; }
+if (vueGardee === 'order' || (vueGardee === null && ouverteParQrCode())) {
   changerVue('order');
 }
 
 // Click & collect : on garde le prénom et le créneau en mémoire quand le client les change
 // (le panier est redessiné à chaque modification, les champs seraient sinon vidés)
 document.getElementById('cart').addEventListener('input', function (e) {
-  if (e.target.id === 'retraitPrenom') { etat.retraitPrenom = e.target.value; }
+  if (e.target.id === 'retraitPrenom') {
+    etat.retraitPrenom = e.target.value;
+    // Le prénom est tapé : on retire l'erreur sans redessiner le panier (le curseur reste dans le champ)
+    if (etat.erreurPrenom && etat.retraitPrenom.trim() !== '') {
+      etat.erreurPrenom = false;
+      e.target.removeAttribute('aria-invalid');
+      e.target.removeAttribute('aria-describedby');
+      const message = document.getElementById('erreurPrenom');
+      if (message) { message.remove(); }
+    }
+  }
 });
 document.getElementById('cart').addEventListener('change', function (e) {
   if (e.target.id === 'retraitHeure') { etat.retraitHeure = e.target.value; }
@@ -873,3 +1345,4 @@ document.getElementById('cart').addEventListener('change', function (e) {
 afficherRestos();
 chargerMenu();
 majPanier(false);
+reprendreSuivi();

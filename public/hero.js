@@ -4,7 +4,6 @@
    - au centre : le grand nom du stand ; autour : ses pictos qui flottent
    - changement de diapo : la diapo actuelle se fait « recouvrir » de droite
      à gauche (clip-path), la suivante arrive avec un effet de profondeur
-   - les petites infos (attente, nombre de plats, prix) viennent de l'API
    Chargé APRÈS app.js : on réutilise API, etat, lireReponse, euros,
    changerVue, allerA et ouvrirResto.
    ========================================================= */
@@ -119,7 +118,7 @@ const DIAPOS = [
   },
   {
     cle: 'spot', onglet: 'Spot', mot: 'SPOT', police: 'spot',
-    bg: '#63C4F5', couleurMot: '#FFFFFF', ui: '#1A365D', puce: '#63C4F5', logo: 'nuit',
+    bg: '#63C4F5', couleurMot: '#1A365D', ui: '#1A365D', puce: '#63C4F5', logo: 'nuit',
     cta: 'Voir la carte', ctaTxt: '#63C4F5',
     pieces: [
       p('shaker',   410, 160, 64, -10, '', 'fruit'),
@@ -133,7 +132,7 @@ const DIAPOS = [
   },
   {
     cle: 'fika', onglet: 'Fika', mot: 'fika', police: 'fika',
-    bg: '#F6D365', couleurMot: '#FFF7E8', ui: '#5A3825', puce: '#F6D365', logo: 'nuit',
+    bg: '#F6D365', couleurMot: '#5A3825', ui: '#5A3825', puce: '#F6D365', logo: 'nuit',
     cta: 'Voir la carte', ctaTxt: '#F6D365',
     pieces: [
       p('etoile',   400, 180, 72, 0, '', 'fruit'),
@@ -170,12 +169,13 @@ const PAUSE = 6000;         // pause du défilement après une action de l'utili
 const hero = document.getElementById('accueil');
 const scene = {
   actuelle: 0,
+  survol: false,          // souris sur l'accueil ou focus dedans : le défilement automatique attend
+  pauseManuelle: false,   // bouton pause (WCAG 2.2.2 : on peut arrêter ce qui bouge tout seul)
   enCours: false,         // vrai pendant une transition : les clics sont ignorés
   prochain: Date.now() + 60000, // heure du prochain passage automatique (fixée au démarrage)
   u: 1,                   // taille d'une unité du cadre, en pixels
   mobile: false,
   diapos: [],             // les éléments <section> des diapos
-  infos: {}               // les infos de l'API, par stand
 };
 const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -205,7 +205,7 @@ function construireDiapos() {
   let html = '';
   for (let i = 0; i < DIAPOS.length; i++) {
     const d = DIAPOS[i];
-    html += '<section class="av-slide" style="background:' + d.bg + '" aria-roledescription="diapositive" ' +
+    html += '<section class="av-slide" data-cle="' + (d.cle || 'avenue') + '" style="background:' + d.bg + '" aria-roledescription="diapositive" ' +
       'aria-label="' + (i + 1) + ' sur ' + DIAPOS.length + ' : ' + d.onglet + '"><div class="av-frame">';
 
     // Calque 1 : le grand mot
@@ -220,17 +220,12 @@ function construireDiapos() {
     }
     html += '</div>';
 
-    // Calque 3 : les infos de l'API (remplies plus tard) et le bouton de la diapo
-    let fleche = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+    // Calque 3 : l'accroche (seulement sur la diapo L'Avenue)
+    let accroche = '';
     if (d.cle === '') {
-      fleche = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+      accroche = '<p class="av-accroche">Le food court healthy &amp; veggie à Melun. Ouverture le samedi 3 avril 2027.</p>';
     }
-    let label = d.cta + ' de ' + d.onglet;
-    if (d.cle === '') { label = 'Commander à ma table'; }
-    html += '<div class="av-layer" data-calque="infos"><div class="av-infos" style="color:' + d.ui + '">' +
-      '<span class="av-live" style="display:contents"></span>' +
-      '<button type="button" class="av-cta" data-cta="' + i + '" aria-label="' + label + '" style="--cta-fond:' + d.ui + ';--cta-txt:' + d.ctaTxt + '">' + d.cta + fleche + '</button>' +
-      '</div></div>';
+    html += '<div class="av-layer" data-calque="infos"><div class="av-infos" style="color:' + d.ui + '">' + accroche + '</div></div>';
 
     // Calques 4 et 5 : les pictos nets, puis les grands flous dans les coins
     let nets = '';
@@ -358,11 +353,14 @@ function placerSoulignement(anime) {
 
 function appliquerCouleurs(i) {
   const d = DIAPOS[i];
+  hero.dataset.diapo = d.police;   // sert au CSS (ex. fond plus foncé sous les onglets de Braises)
   hero.style.backgroundColor = d.bg;
   hero.style.setProperty('--ui', d.ui);
   // La barre du haut (dans site.js / style.css) prend les mêmes couleurs que la diapo
   document.documentElement.style.setProperty('--hero-ui', d.ui);
   document.documentElement.style.setProperty('--hero-bg', d.bg);
+  // Texte du bouton « Commander » de la barre : même couleur que le bouton de la diapo (AA vérifié)
+  document.documentElement.style.setProperty('--hero-cta-txt', d.ctaTxt);
   // Deux logos superposés : on montre celui qui se lit sur ce fond
   if (d.logo === 'nuit') {
     document.getElementById('avLogoNuit').style.opacity = '1';
@@ -521,59 +519,6 @@ function entree() {
   }, 3000);
 }
 
-/* ---------- 8. Les infos en direct depuis l'API ---------- */
-function pastille(texte, direct) {
-  let html = '<span class="av-pill">';
-  if (direct) { html += '<span class="av-dot" aria-hidden="true"></span>'; }
-  return html + texte + '</span>';
-}
-
-function afficherInfos() {
-  for (let i = 0; i < DIAPOS.length; i++) {
-    const zone = scene.diapos[i].querySelector('.av-live');
-    let cle = DIAPOS[i].cle;
-    if (cle === '') { cle = 'avenue'; }
-    const info = scene.infos[cle];
-    if (!info) { continue; }
-    zone.innerHTML = info;
-  }
-}
-
-// GET /stands donne l'attente ; GET /menus donne tous les plats (une ligne par version)
-function chargerInfos() {
-  Promise.all([
-    fetch(API + '/stands').then(lireReponse),
-    fetch(API + '/menus').then(lireReponse)
-  ]).then(function (reponses) {
-    const stands = reponses[0].stands;
-    const lignes = reponses[1].plats;
-    let totalPlats = 0;
-    let totalVegan = 0;
-
-    for (let i = 0; i < stands.length; i++) {
-      const s = stands[i];
-      const cle = cleDuStand(s.id);
-      const noms = [];
-      let prixMin = 0;
-      for (let j = 0; j < lignes.length; j++) {
-        const l = lignes[j];
-        if (l.stand_id !== s.id || !l.disponible) { continue; }
-        if (!contient(noms, l.nom)) { noms.push(l.nom); }
-        if (prixMin === 0 || l.prix < prixMin) { prixMin = l.prix; }
-        if (l.regime === 'vegan') { totalVegan++; }
-      }
-      totalPlats += noms.length;
-      scene.infos[cle] = pastille('≈ ' + s.attente_min + ' min d\'attente', true) +
-        pastille(noms.length + ' plats') + pastille('dès ' + euros(prixMin));
-    }
-    scene.infos.avenue = pastille(stands.length + ' stands ouverts', true) +
-      pastille(totalPlats + ' plats') + pastille(totalVegan + ' versions vegan');
-    afficherInfos();
-  }).catch(function () {
-    // API injoignable : on n'affiche simplement pas les infos, le reste marche
-  });
-}
-
 /* ---------- 10. Les événements ---------- */
 hero.addEventListener('click', function (e) {
   const onglet = e.target.closest('[data-diapo]');
@@ -586,18 +531,6 @@ hero.addEventListener('click', function (e) {
   }
   if (e.target.closest('#avNext')) { actionUtilisateur(); suivante(); return; }
   if (e.target.closest('#avPrev')) { actionUtilisateur(); precedente(); return; }
-  // Le bouton de la diapo : L'Avenue ouvre la commande, un stand fait descendre jusqu'à sa carte
-  const cta = e.target.closest('[data-cta]');
-  if (cta) {
-    const cle = DIAPOS[Number(cta.dataset.cta)].cle;
-    if (cle === '') {
-      changerVue('order');
-      allerA('restos');
-    } else {
-      const section = document.getElementById('stand-' + cle);
-      if (section) { section.scrollIntoView({ behavior: 'smooth' }); }
-    }
-  }
 });
 
 // Effet de profondeur : les calques suivent un peu la souris (--mx et --my vont de -1 à 1)
@@ -634,12 +567,40 @@ window.addEventListener('pointerup', function (e) {
   }
 });
 
+// Pause : le défilement automatique s'arrête quand la souris est sur l'accueil, quand le focus
+// y est (clavier), ou avec le bouton pause. Avec « mouvement réduit », il démarre en pause.
+const boutonPause = document.getElementById('avPause');
+function majPause() {
+  boutonPause.setAttribute('aria-pressed', String(scene.pauseManuelle));
+  if (scene.pauseManuelle) {
+    boutonPause.setAttribute('aria-label', 'Relancer le défilement des univers');
+  } else {
+    boutonPause.setAttribute('aria-label', 'Mettre en pause le défilement des univers');
+  }
+}
+boutonPause.addEventListener('click', function () {
+  scene.pauseManuelle = !scene.pauseManuelle;
+  majPause();
+});
+hero.addEventListener('pointerenter', function (e) {
+  if (e.pointerType === 'mouse') { scene.survol = true; }
+});
+hero.addEventListener('pointerleave', function () { scene.survol = false; });
+hero.addEventListener('focusin', function () { scene.survol = true; });
+hero.addEventListener('focusout', function (e) {
+  if (!hero.contains(e.relatedTarget)) { scene.survol = false; }
+});
+if (mouvementReduit) {
+  scene.pauseManuelle = true;
+}
+majPause();
+
 // Défilement automatique : seulement si l'accueil est visible et que personne n'y touche.
 // La petite barre du bas se remplit pendant l'attente.
 const barreAuto = document.getElementById('avProgress');
 setInterval(function () {
   const maintenant = Date.now();
-  if (document.hidden || hero.offsetParent === null || window.scrollY > hero.clientHeight / 2) {
+  if (scene.pauseManuelle || scene.survol || document.hidden || hero.offsetParent === null || window.scrollY > hero.clientHeight / 2) {
     scene.prochain = maintenant + AUTO;
     return;
   }
@@ -657,7 +618,6 @@ window.addEventListener('resize', mettreAEchelle);
 /* ---------- 11. Démarrage ---------- */
 construireDiapos();
 mettreAEchelle();
-chargerInfos();
 
 // On attend les polices (sinon les mots seraient mesurés avec une police de secours)
 const polices = [

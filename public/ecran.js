@@ -51,7 +51,18 @@ function cleTicket(ticket) {
 
 /* ---------- Affichage ---------- */
 
-// Le HTML d'une tuile : le gros numéro et le stand où aller
+// L'adresse d'un stand dans la salle : « N°2 Braises », « Bar Fizz ».
+// « N° » est réservé aux stands : un numéro de commande s'écrit seul, en grand.
+const ADRESSES = { 1: 'N°1 Yoru', 2: 'N°2 Braises', 3: 'N°3 L\'Escale', 4: 'N°4 Spot', 5: 'N°5 Fika', 6: 'Bar Fizz' };
+
+function adresseStand(ticket) {
+  if (ADRESSES[ticket.stand_id]) {
+    return ADRESSES[ticket.stand_id];
+  }
+  return ticket.stand;   // stand inconnu de la liste : on affiche le nom de l'API
+}
+
+// Le HTML d'une tuile : le gros numéro de commande, puis le stand où aller
 function tuile(ticket, nouveau) {
   let classes = 'tuile';
   if (nouveau) {
@@ -59,8 +70,8 @@ function tuile(ticket, nouveau) {
   }
   // data-stand : la tuile prend la couleur du stand (voir ecran.css)
   return '<li class="' + classes + '" data-stand="' + Number(ticket.stand_id) + '">' +
-    '<span class="tuile-numero">' + echapper(ticket.numero) + '</span>' +
-    '<span class="tuile-stand">' + echapper(ticket.stand) + '</span>' +
+    '<span class="tuile-numero"><span class="sr-only">Commande </span>' + echapper(ticket.numero) + '</span>' +
+    '<span class="tuile-stand"><span aria-hidden="true">→ </span><span class="sr-only">à retirer au </span>' + echapper(adresseStand(ticket)) + '</span>' +
     '</li>';
 }
 

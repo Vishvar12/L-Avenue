@@ -12,6 +12,7 @@ body:not([data-stand]):has(#choix-stand [value="1"]:checked), body[data-stand="1
 body:not([data-stand]):has(#choix-stand [value="2"]:checked), body[data-stand="2"] { --fond: #2A2523; --encre: #F7E9D8; --accent: #E5462F; --doux: #3A3330; --btn: #BF3220; --btn-txt: #fff; --police: 'Big Shoulders Display', var(--titre); }
 body:not([data-stand]):has(#choix-stand [value="3"]:checked), body[data-stand="3"] { --fond: #0F5A66; --encre: #F2ECDF; --accent: #E2B13C; --doux: #0B4B55; --btn: #E2B13C; --btn-txt: #0B3B43; --police: 'Instrument Serif', serif; }
 body:not([data-stand]):has(#choix-stand [value="4"]:checked), body[data-stand="4"] { --fond: #1A365D; --encre: #FFFFFF; --accent: #63C4F5; --doux: #22436F; --btn: #63C4F5; --btn-txt: #1A365D; --police: 'Outfit', var(--titre); }
+body:not([data-stand]):has(#choix-stand [value="6"]:checked), body[data-stand="6"] { --fond: #B6E03C; --encre: #1F2937; --accent: #1F2937; --doux: #C9EA6B; --btn: #1F2937; --btn-txt: #fff; --police: 'Archivo', system-ui, sans-serif; }
 body:not([data-stand]):has(#choix-stand [value="5"]:checked), body[data-stand="5"] { --fond: #FFF7E8; --encre: #5A3825; --accent: #F6D365; --doux: #FBEBC4; --btn: #F6D365; --btn-txt: #5A3825; --police: 'Fraunces', serif; }
 
 body { background: var(--fond); color: var(--encre); font-size: 18px; transition: background-color .7s var(--rideau), color .7s; }
@@ -36,9 +37,12 @@ body { background: var(--fond); color: var(--encre); font-size: 18px; transition
 body[data-stand] .barre-etat { background: var(--rose); }
 
 /* ---------- Écran 1 : connexion ---------- */
-.ecran-connexion { min-height: calc(100vh - 74px); display: grid; align-content: center; justify-items: center; gap: 30px; padding: 30px 20px 60px; }
-.devantures { display: flex; align-items: flex-end; gap: 12px; }
+.ecran-connexion { min-height: calc(100vh - 74px); display: grid; align-content: center; justify-items: center; gap: 30px; padding: 30px 20px 60px; overflow-x: clip; }
+/* Les devantures rétrécissent avec l'écran (flex-shrink) : jamais de défilement horizontal */
+.devantures { display: flex; align-items: flex-end; gap: clamp(4px, 1.6vw, 12px); max-width: 100%; }
 .devantures img {
+  flex: 0 1 auto;
+  min-width: 0;
   width: 70px;
   opacity: .45;
   filter: grayscale(.5) drop-shadow(0 8px 10px rgba(0, 0, 0, .15));
@@ -53,7 +57,7 @@ body:has(#choix-stand [value="5"]:checked) [data-d="5"] {
   opacity: 1;
   filter: drop-shadow(0 22px 24px rgba(0, 0, 0, .3));
   transform: translateY(-14px) scale(1.5) rotate(-4deg);
-  margin: 0 22px;
+  margin: 0 clamp(4px, 2.4vw, 22px);
 }
 .carte-connexion {
   width: 100%;
@@ -69,7 +73,7 @@ body:has(#choix-stand [value="5"]:checked) [data-d="5"] {
 .carte-connexion .titre { font-size: clamp(30px, 5vw, 42px); margin-bottom: 4px; }
 .carte-connexion .bouton { --b-fond: var(--btn); --b-txt: var(--btn-txt); margin-top: 20px; min-height: 60px; font-size: 18px; transition: background-color .7s, color .7s, transform .25s var(--ressort); }
 .aide { margin: 10px 0 0; font-size: 13px; color: var(--gris); }
-.aide code { font-family: var(--mono); background: #F3F4F6; padding: 1px 6px; border-radius: 6px; }
+.champ select[aria-invalid="true"] { border-color: #C0362C; }
 .message-erreur { margin: 14px 0 0; color: #A3241A; font-weight: 700; }
 .message-erreur:empty { display: none; }
 
@@ -114,11 +118,11 @@ body[data-stand="3"] .entete-tickets .titre { font-style: italic; font-weight: 4
 .ticket-prete { background: #F0FBF4; }
 .ticket-haut { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .ticket-num { font-family: var(--titre); font-weight: 900; font-stretch: 125%; font-size: 30px; line-height: 1; }
+.ticket-num small { font: 500 13px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
 .ticket-table { padding: 4px 12px; border-radius: 999px; background: var(--nuit); color: #fff; font: 600 14px var(--mono); white-space: nowrap; }
 .ticket-emporter { background: var(--rose); color: var(--nuit); }
 .ticket-client { margin: 0; font-size: 20px; }
 .ticket-client b { padding: 0 8px; border-radius: 6px; background: var(--rose-pale); }
-.ticket-sans-compte { font: 500 13px var(--mono); color: var(--gris); }
 .ticket-heure { margin: 0; font: 500 13px var(--mono); color: var(--gris); }
 .ticket-lignes { list-style: none; margin: 4px 0; padding: 10px 0 0; display: grid; gap: 6px; border-top: 2px dashed var(--ligne); }
 .ticket-lignes b { display: inline-block; min-width: 2.4em; font-family: var(--mono); }

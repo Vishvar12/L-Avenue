@@ -50,10 +50,11 @@ lavenue/
 ├── outils/
 │   └── creer-jeton.php     crée le jeton d'un stand (en ligne de commande seulement)
 ├── sql/
-│   ├── schema.sql          base + 7 tables
-│   └── donnees.sql         95 versions de plats tirées des menus des 5 stands
+│   ├── schema.sql          base + 7 tables (installation neuve)
+│   ├── migration-v3.sql    à lancer UNE fois sur une base existante (colonnes type, fait_maison, remise + Fizz)
+│   └── donnees.sql         109 lignes de plats (menus v3, 6 stands) dont 6 anciennes en indisponible
 └── tests/
-    └── lavenue-api.postman_collection.json   34 requêtes, 74 tests automatiques
+    └── lavenue-api.postman_collection.json   38 requêtes, remise et Passeport compris
 ```
 
 ---
@@ -64,15 +65,22 @@ lavenue/
 
 | Table | Contenu |
 |---|---|
-| `restos` | les 5 stands : Yoru, Braises, L'Escale, SPOT, Fika |
-| `plats` | nom, version, prix (`DECIMAL`), régime (`viande` / `veggie` / `vegan`), kcal, protéines, allergènes, sans gluten, local, disponible |
-| `commandes` | code de suivi, numéro de table (1 à 100), total, paiement simulé, client (vide si pas de compte) |
+| `restos` | les 5 stands (Yoru, Braises, L'Escale, Spot, Fika) et le bar Fizz (id 6) |
+| `plats` | nom, version, **type** (`plat` / `accompagnement` / `dessert` / `boisson`), prix (`DECIMAL`), régime (`viande` / `veggie` / `vegan`), kcal, protéines, allergènes, sans gluten, local, **fait maison**, disponible |
+| `commandes` | code de suivi, numéro de table (1 à 100) ou retrait, total, **remise** (Formule L'Avenue), paiement simulé, client (vide si pas de compte) |
 | `sous_commandes` | un ticket par stand et par commande, avec son statut |
 | `lignes_commande` | plat, quantité, prix au moment de la commande |
 | `jetons_stands` | empreinte SHA-256 du jeton de chaque stand |
 | `clients` | compte facultatif (prévu pour le bonus RGPD) |
 
-> ⚠️ Les allergènes, « sans gluten » et « local » sont **indicatifs** : ils ont été déduits des ingrédients des menus et doivent être validés par les chefs. Le prix des Semlor (Fika, 3,50 €) est provisoire. Le Bar Fizz n'est pas encore dans la base.
+Les données des plats viennent des menus **v3 validés par le groupe** : noms, versions, prix, kcal, protéines, allergènes **par version**, sans gluten, fait maison, régime. Le champ « local » est repris de l'ancienne base (0 pour les nouveaux plats). Un plat qui n'est plus sur la carte reste dans la base avec `disponible = 0` (des commandes y font référence) : Fried chicken & riz (Yoru, 116 à 118) et Tacos de maíz ×3 (L'Escale, 304 à 306). Spot « Lean » est devenu « Balance » (mêmes ids 404 à 406). Les sauces incluses de Braises (sans prix) ne sont pas des produits commandables : elles ne sont pas dans la base. Le Double Halloumi (205) reste en rupture exprès : il sert à tester l'erreur 400.
+
+### Nouveautés de la v3
+
+- **Type** : chaque plat est un `plat`, un `accompagnement` (petites assiettes, à-côtés, en-cas), un `dessert` (Fika) ou une `boisson` (Kaffe, shakes, agua fresca, tout Fizz).
+- **Fizz** : le bar central est le stand 6, avec ses 6 boissons (8 lignes avec les versions lait / soja), ids 601 à 608. Sa tablette et l'écran de la salle marchent comme pour les autres stands.
+- **Formule L'Avenue** : −2,00 € **une fois par commande** quand elle contient au moins un `plat` d'un stand A **et** au moins un `dessert` ou une `boisson` d'un stand B différent de A. Le serveur calcule la remise (le client ne l'envoie jamais), l'enregistre dans `commandes.remise` et fait `total = somme des lignes − remise`.
+- **Passeport L'Avenue** : 1 commande = 1 tampon, dans n'importe quel stand ; 6 tampons = 1 plat offert. Il est calculé à partir des commandes du compte (rien de plus à stocker).
 
 ---
 
@@ -82,6 +90,7 @@ lavenue/
 
 1. Copier le dossier dans `/Applications/MAMP/htdocs/lavenue`.
 2. Dans phpMyAdmin : **Importer** `sql/schema.sql`, puis `sql/donnees.sql`.
+   Base MAMP déjà installée avant la v3 : lancer d'abord `sql/migration-v3.sql` (onglet SQL, base `lavenue`, **une seule fois**), puis réimporter `sql/donnees.sql`.
 3. Créer la configuration et y mettre l'utilisateur et le mot de passe MySQL de MAMP :
    ```bash
    cp config.php.exemple config.php
@@ -101,6 +110,12 @@ lavenue/
    ```bash
    sudo mariadb < sql/schema.sql
    sudo mariadb < sql/donnees.sql
+   ```
+   **Base déjà installée avant la v3** : ne pas relancer `schema.sql` (il ne modifie pas les tables existantes). Lancer, dans cet ordre :
+   ```bash
+   sudo mariadb lavenue < sql/migration-v3.sql   # UNE seule fois : colonnes type, fait_maison, remise + stands (dont Fizz)
+   sudo mariadb lavenue < sql/donnees.sql        # met à jour les 109 lignes de plats (relançable)
+   php outils/creer-jeton.php 6                  # jeton de la tablette Fizz, affiché une seule fois
    ```
 3. Remplir `/var/www/lavenue/config.php` (compte `lavenue_api`, port 3306).
 4. Nginx : ajouter un bloc qui envoie `/api/...` vers `public/api/index.php`, sans toucher à la maquette servie à la racine.
@@ -128,6 +143,7 @@ Dans les exemples, `$API` est l'adresse de base de l'API (voir ci-dessus). Toute
 | POST | `/clients/connexion` | public | 200, 400, 401 |
 | POST | `/clients/deconnexion` | client | 200 |
 | GET | `/clients/moi` | client (session) | 200, 401 |
+| POST | `/clients/moi/commandes` | client (session) | 200, 400, 401, 404, 409 |
 | DELETE | `/clients/moi` | client (session) | 200, 401 |
 
 En cas d'erreur, la réponse a toujours la même forme :
@@ -144,15 +160,15 @@ curl -i "$API/stands"
 
 ```json
 {
-    "nombre": 5,
+    "nombre": 6,
     "stands": [
-        { "id": 1, "numero": "N°1", "nom": "Yoru", "categorie": "Asie", "attente_min": 12 },
-        { "id": 2, "numero": "N°2", "nom": "Braises", "categorie": "Burgers", "attente_min": 8 }
+        { "id": 1, "numero": "N°1", "nom": "Yoru", "categorie": "Asie de nuit", "attente_min": 12 },
+        { "id": 6, "numero": "Bar", "nom": "Fizz", "categorie": "Bar central", "attente_min": 3 }
     ]
 }
 ```
 
-(réponse raccourcie : 5 stands au total)
+(réponse raccourcie : 6 stands au total, Fizz est le dernier)
 
 ### 5.2 Menu d'un stand
 
@@ -189,15 +205,17 @@ curl -i "$API/menus?label=vegan&max_price=5&stand=1"
             "stand_id": 1,
             "stand": "Yoru",
             "rubrique": "Petites assiettes",
+            "type": "accompagnement",
             "nom": "Kimchi maison",
             "version": "",
-            "description": "Chou fermenté, piment",
+            "description": "",
             "prix": 2.5,
             "regime": "vegan",
             "kcal": 40,
             "proteines": 2,
             "allergenes": [],
             "labels": ["vegetarien", "vegan", "sans_gluten"],
+            "fait_maison": true,
             "disponible": true
         }
     ]
@@ -206,7 +224,7 @@ curl -i "$API/menus?label=vegan&max_price=5&stand=1"
 
 (réponse raccourcie)
 
-Les **labels** sont calculés : un plat vegan est aussi végétarien ; `sans_gluten` et `local` viennent des colonnes de la table `plats`.
+Les **labels** sont calculés : un plat vegan est aussi végétarien ; `sans_gluten` et `local` viennent des colonnes de la table `plats`. `type` vaut `plat`, `accompagnement`, `dessert` ou `boisson` ; `fait_maison` est un booléen.
 
 Erreurs **400** :
 
@@ -235,7 +253,9 @@ Réponse **201 Created** :
     "code_suivi": "3f1c…(32 caractères)",
     "suivi": "/api/orders/3f1c…",
     "table": 12,
-    "total": 15.9,
+    "remise": 2,
+    "formule": "Formule L'Avenue",
+    "total": 13.9,
     "paiement": "simule",
     "sous_commandes": [
         {
@@ -249,6 +269,8 @@ Réponse **201 Created** :
     ]
 }
 ```
+
+Ici, un plat de Yoru (8,90) et deux boissons de Fika (2 × 3,50) font 15,90 ; la Formule L'Avenue retire 2,00 : `total` = 13,90. Sans formule, `remise` vaut `0` et `formule` vaut `null`.
 
 Règles vérifiées (sinon **400** avec un message précis) :
 
@@ -298,7 +320,9 @@ curl -i "$API/orders/<code_suivi>"
 {
     "commande_id": 3,
     "table": 12,
-    "total": 15.9,
+    "remise": 2,
+    "formule": "Formule L'Avenue",
+    "total": 13.9,
     "paiement": "simule",
     "cree_le": "2026-12-15 17:11:16",
     "nombre_pretes": 1,
@@ -440,12 +464,25 @@ curl -i -b cookies.txt "$API/clients/moi"
         "consentement_le": "2026-12-15 18:14:31",
         "cree_le": "2026-12-15 18:14:31"
     },
+    "passeport": { "tampons": 1, "sur": 6, "commandes": 1, "plats_offerts": 0 },
     "nombre_commandes": 1,
     "commandes": [
         { "commande_id": 5, "table": 7, "total": 1.8, "cree_le": "2026-12-15 18:14:31" }
     ]
 }
 ```
+
+`passeport` : `tampons` = nombre de commandes du compte modulo 6, `sur` = 6, `commandes` = nombre total, `plats_offerts` = nombre de commandes divisé par 6 (arrondi vers le bas).
+
+Rattacher une commande passée **sans compte** (le client s'inscrit après avoir payé). Le code de suivi prouve que la commande est la sienne :
+
+```bash
+curl -i -b cookies.txt -X POST "$API/clients/moi/commandes" \
+  -H "Content-Type: application/json" \
+  --data '{"code_suivi": "3f1c…(32 caractères)"}'
+```
+
+Réponse **200** : `{ "message": "…", "passeport": { … } }`. Code inconnu → **404** ; commande qui a déjà un compte → **409** ; pas connecté → **401** ; code qui n'a pas 32 caractères hexadécimaux → **400**. Une commande passée en étant connecté est déjà rattachée.
 
 Se connecter : `POST /clients/connexion` avec `{"email": "...", "mot_de_passe": "..."}`. Se déconnecter : `POST /clients/deconnexion`. Supprimer son compte : `DELETE /clients/moi`.
 
@@ -491,7 +528,7 @@ curl -i "$API/ready"
 | 401 Unauthorized | jeton du stand absent ou invalide, client non connecté ou identifiants incorrects |
 | 403 Forbidden | jeton valide, mais pour un autre stand |
 | 404 Not Found | route, stand, commande ou ticket introuvable |
-| 409 Conflict | un compte existe déjà avec cet e-mail |
+| 409 Conflict | un compte existe déjà avec cet e-mail, ou la commande est déjà rattachée à un compte |
 | 500 Internal Server Error | erreur côté serveur. Le message ne donne aucun détail technique. |
 
 ---
@@ -506,7 +543,7 @@ curl -i "$API/ready"
    - `jeton_stand` : le jeton du stand 5 (Fika), **dans la valeur courante seulement**, jamais dans la valeur initiale (qui est exportée).
 3. **Run collection**, dans l'ordre : la requête 3.1 crée la commande et enregistre `code_suivi` et `commande_id` pour les suivantes.
 
-Résultat obtenu le 15/12/2026, en local puis sur le serveur : **19 requêtes, 47 tests réussis, 0 échec** (dossiers 1 à 4).
+Résultats des anciennes versions de la collection (avant la v3 : la v3 ajoute 4 requêtes et change le total du test 3.1, à relancer), obtenus le 15/12/2026, en local puis sur le serveur : **19 requêtes, 47 tests réussis, 0 échec** (dossiers 1 à 4).
 
 Avec le dossier 5, sur le serveur le 15/12/2026 : **30 requêtes, 63 tests réussis, 0 échec**.
 
@@ -517,7 +554,9 @@ Le dossier **5. Compte client** (11 requêtes) crée un compte de test jetable :
 Les tests vérifient les codes HTTP et les règles métier :
 
 - le filtre vegan ≤ 10 € ne renvoie que des plats vegan à 10 € au plus ;
-- la commande est découpée en 2 tickets, pour un total de 15,90 € ;
+- la commande est découpée en 2 tickets ; la Formule L'Avenue retire 2 € (8,90 + 2 × 3,50 − 2,00 = 13,90 €), et deux plats de deux stands ne la déclenchent pas ;
+- une commande Fizz seule passe (stand 6) ;
+- le Passeport affiche 1 tampon, et une commande sans compte se rattache au compte une seule fois (200, puis 409) ;
 - un saut d'étape est refusé ;
 - le passage à « prête » renvoie `alerte_client: true` ;
 - le client voit son ticket « prête » ;
@@ -541,7 +580,7 @@ Pour utiliser un jeton sans qu'il apparaisse à l'écran ni dans l'historique, t
 ## 8. Limites et suites prévues
 
 - Paiement **simulé** : aucune donnée bancaire n'est demandée ni stockée.
-- Bar Fizz et formules (boisson incluse) : à ajouter quand la carte sera validée.
+- Les formules propres à chaque stand (ex. « Formule nuit » de Yoru) ne sont pas dans la base : seule la Formule L'Avenue (−2 €) est calculée par l'API.
 - Compte client : écran `public/compte.html` (connexion, inscription avec consentement, « mes données », « mes commandes », suppression). Lien « Mon compte » dans la maquette.
 - Tablette du stand : écran `public/stand.html` (remplace Postman pour la démo).
 - Maquette branchée sur l'API (`public/app.js`) : menus et filtres, envoi de la commande, suivi par polling toutes les 5 secondes.

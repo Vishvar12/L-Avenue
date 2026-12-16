@@ -48,8 +48,8 @@
                   "pm.test(\"Réponse en JSON\", function () {",
                   "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
                   "});",
-                  "pm.test(\"5 stands\", function () {",
-                  "    pm.expect(pm.response.json().nombre).to.eql(5);",
+                  "pm.test(\"6 stands (5 + le bar Fizz)\", function () {",
+                  "    pm.expect(pm.response.json().nombre).to.eql(6);",
                   "});"
                 ]
               }
@@ -67,7 +67,7 @@
                 "stands"
               ]
             },
-            "description": "Les 5 stands de L'Avenue.",
+            "description": "Les 5 stands de L'Avenue et le bar Fizz (stand 6).",
             "auth": {
               "type": "noauth"
             }
@@ -367,8 +367,10 @@
                   "pm.test(\"Découpée en 2 sous-commandes (une par stand)\", function () {",
                   "    pm.expect(reponse.sous_commandes.length).to.eql(2);",
                   "});",
-                  "pm.test(\"Total calculé par le serveur : 8,90 + 2 × 3,50 = 15,90\", function () {",
-                  "    pm.expect(reponse.total).to.eql(15.9);",
+                  "pm.test(\"Formule L'Avenue : 8,90 + 2 × 3,50 − 2,00 de remise = 13,90\", function () {",
+                  "    pm.expect(reponse.remise).to.eql(2);",
+                  "    pm.expect(reponse.formule).to.eql(\"Formule L'Avenue\");",
+                  "    pm.expect(reponse.total).to.eql(13.9);",
                   "});",
                   "// On garde le code et le numéro pour les requêtes suivantes",
                   "pm.collectionVariables.set(\"code_suivi\", reponse.code_suivi);",
@@ -394,7 +396,7 @@
                 "orders"
               ]
             },
-            "description": "Un panier, deux stands, un paiement simulé. Enregistre code_suivi et commande_id pour la suite.",
+            "description": "Un panier, deux stands, un paiement simulé. Un plat de Yoru + une boisson de Fika : la Formule L'Avenue retire 2 €. Enregistre code_suivi et commande_id pour la suite.",
             "body": {
               "mode": "raw",
               "raw": "{\n    \"table\": 12,\n    \"lignes\": [\n        {\n            \"plat_id\": 129,\n            \"quantite\": 1\n        },\n        {\n            \"plat_id\": 503,\n            \"quantite\": 2\n        }\n    ]\n}"
@@ -701,6 +703,96 @@
             },
             "auth": {
               "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "3.8 Deux plats de deux stands : pas de remise → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Pas de remise : 8,90 + 10,90 = 19,80\", function () {",
+                  "    pm.expect(pm.response.json().remise).to.eql(0);\n    pm.expect(pm.response.json().formule).to.eql(null);\n    pm.expect(pm.response.json().total).to.eql(19.8);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "La formule demande un plat ET un dessert ou une boisson d'un AUTRE stand : deux plats ne suffisent pas.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"table\": 12,\n    \"lignes\": [\n        {\n            \"plat_id\": 129,\n            \"quantite\": 1\n        },\n        {\n            \"plat_id\": 201,\n            \"quantite\": 1\n        }\n    ]\n}"
+            }
+          }
+        },
+        {
+          "name": "3.9 Commande Fizz seule (bar) → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Un seul stand (Fizz), pas de remise : 4,90 + 3,50 = 8,40\", function () {",
+                  "    pm.expect(pm.response.json().sous_commandes.length).to.eql(1);\n    pm.expect(pm.response.json().remise).to.eql(0);\n    pm.expect(pm.response.json().total).to.eql(8.4);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/orders",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Le bar Fizz est le stand 6 : une boisson seule ne déclenche pas la formule.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"table\": 12,\n    \"lignes\": [\n        {\n            \"plat_id\": 604,\n            \"quantite\": 1\n        },\n        {\n            \"plat_id\": 601,\n            \"quantite\": 1\n        }\n    ]\n}"
             }
           }
         }
@@ -1380,6 +1472,9 @@
                   "});",
                   "pm.test(\"La date du consentement est enregistrée\", function () {",
                   "    pm.expect(pm.response.json().client.consentement_le).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"Le Passeport est là : 1 commande = 1 tampon\", function () {",
+                  "    var p = pm.response.json().passeport;\n    pm.expect(p.tampons).to.eql(1);\n    pm.expect(p.sur).to.eql(6);\n    pm.expect(p.plats_offerts).to.eql(0);",
                   "});"
                 ]
               }
@@ -1401,6 +1496,97 @@
             "description": "Tout ce que L'Avenue garde sur ce client.",
             "auth": {
               "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "5.5b Rattacher la commande 3.1 à mon compte → 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Le Passeport passe à 2 commandes\", function () {",
+                  "    pm.expect(pm.response.json().passeport.commandes).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/clients/moi/commandes",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "clients",
+                "moi",
+                "commandes"
+              ]
+            },
+            "description": "Le client s'est inscrit après avoir payé : le code de suivi rattache la commande sans compte (client connecté requis).",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"code_suivi\": \"{{code_suivi}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "5.5c Rattacher la même commande → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 409 : la commande a déjà un compte\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/clients/moi/commandes",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "clients",
+                "moi",
+                "commandes"
+              ]
+            },
+            "description": "Une commande déjà rattachée ne bouge plus.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"code_suivi\": \"{{code_suivi}}\"\n}"
             }
           }
         },

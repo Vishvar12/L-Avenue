@@ -6,9 +6,7 @@
   <title>L'Avenue · Mon compte</title>
   <meta name="theme-color" content="#F16FAA">
   <link rel="icon" href="kit/00-LAvenue/lavenue-logo-rose.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="compte.css">
 </head>
@@ -47,6 +45,9 @@
           <p class="intro">Le compte est <b>facultatif</b> : tu peux toujours commander sans compte.
             Avec un compte, tu retrouves tes commandes et le stand t'appelle par ton prénom.</p>
 
+          <!-- Affiché seulement si la page est ouverte avec ?suivi=... (lien envoyé après un paiement sans compte) -->
+          <p class="message message-ok" id="note-suivi" hidden>Connecte-toi ou crée un compte : ta commande sera ajoutée à ton passeport L'Avenue.</p>
+
           <!-- Deux onglets : se connecter / créer un compte -->
           <div class="onglets" role="group" aria-label="Choisir une action">
             <button type="button" class="onglet" id="onglet-connexion" aria-pressed="true">J'ai un compte</button>
@@ -58,11 +59,13 @@
           <form class="carte formulaire" id="form-connexion" novalidate>
             <div class="champ">
               <label for="connexion-email">E-mail</label>
-              <input type="email" id="connexion-email" autocomplete="email" required>
+              <input type="email" id="connexion-email" autocomplete="email" required aria-describedby="erreur-connexion-email">
+              <p class="champ-erreur" id="erreur-connexion-email" hidden></p>
             </div>
             <div class="champ">
               <label for="connexion-mdp">Mot de passe</label>
-              <input type="password" id="connexion-mdp" autocomplete="current-password" required>
+              <input type="password" id="connexion-mdp" autocomplete="current-password" required aria-describedby="erreur-connexion-mdp">
+              <p class="champ-erreur" id="erreur-connexion-mdp" hidden></p>
             </div>
             <button type="submit" class="bouton bouton-rose bouton-plein">Se connecter</button>
           </form>
@@ -71,23 +74,28 @@
           <form class="carte formulaire" id="form-inscription" novalidate hidden>
             <div class="champ">
               <label for="inscription-prenom">Prénom</label>
-              <input type="text" id="inscription-prenom" autocomplete="given-name" maxlength="40" required>
+              <input type="text" id="inscription-prenom" autocomplete="given-name" maxlength="40" required aria-describedby="erreur-inscription-prenom">
+              <p class="champ-erreur" id="erreur-inscription-prenom" hidden></p>
             </div>
             <div class="champ">
               <label for="inscription-email">E-mail</label>
-              <input type="email" id="inscription-email" autocomplete="email" maxlength="120" required>
+              <input type="email" id="inscription-email" autocomplete="email" maxlength="120" required aria-describedby="erreur-inscription-email">
+              <p class="champ-erreur" id="erreur-inscription-email" hidden></p>
             </div>
             <div class="champ">
               <label for="inscription-mdp">Mot de passe <span class="aide">(8 caractères minimum)</span></label>
-              <input type="password" id="inscription-mdp" autocomplete="new-password" minlength="8" maxlength="72" required>
+              <input type="password" id="inscription-mdp" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="erreur-inscription-mdp">
+              <p class="champ-erreur" id="erreur-inscription-mdp" hidden></p>
             </div>
 
             <!-- RGPD : case NON cochée par défaut, texte clair sur ce qu'on garde et pourquoi -->
             <label class="case">
-              <input type="checkbox" id="inscription-consentement">
+              <input type="checkbox" id="inscription-consentement" aria-describedby="erreur-inscription-consentement">
               <span>J'accepte que L'Avenue garde mon <b>e-mail</b> et mon <b>prénom</b> pour retrouver mes commandes.
                 Je peux voir ou supprimer mes données à tout moment depuis cette page.</span>
             </label>
+
+            <p class="champ-erreur" id="erreur-inscription-consentement" hidden></p>
 
             <button type="submit" class="bouton bouton-rose bouton-plein">Créer mon compte</button>
             <p class="aide">On ne demande ni téléphone ni adresse. Ton mot de passe est chiffré (haché) : personne ne peut le lire.</p>
@@ -101,6 +109,14 @@
           <div class="actions">
             <a class="bouton bouton-rose" href="index.html" id="lien-commander">Commander</a>
             <button type="button" class="bouton bouton-contour" id="btn-deconnexion">Se déconnecter</button>
+          </div>
+
+          <!-- Passeport L'Avenue : 6 cases, 1 commande = 1 tampon (rempli par compte.js d'après passeport de GET /clients/moi) -->
+          <div class="carte" id="carte-passeport" hidden>
+            <h2>Passeport L'Avenue</h2>
+            <ol class="tampons" id="tampons"></ol>
+            <p class="passeport-regle">1 commande = 1 tampon, dans n'importe quel stand. 6 tampons = 1 plat offert.</p>
+            <p class="passeport-offerts" id="passeport-offerts" hidden></p>
           </div>
 
           <!-- Droit d'accès (RGPD, article 15) : tout ce que L'Avenue garde sur moi -->
