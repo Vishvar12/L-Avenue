@@ -1,7 +1,7 @@
 /* =========================================================
    L'AVENUE · maquette branchée sur l'API
    - les menus viennent de GET /api/stands/{id}/menu
-   - les filtres veggie, vegan et ≤ 10 € appellent GET /api/menus
+   - les filtres veggie, vegan, ≤ 10 € et sans gluten appellent GET /api/menus
    - le paiement envoie POST /api/orders
    - le suivi interroge GET /api/orders/{code} toutes les 5 secondes (polling)
    Code volontairement simple : fonctions, boucles for, if/else, fetch avec .then().
@@ -83,7 +83,7 @@ const ETAPES = ['Reçue', 'En prépa', 'Prête', 'Récupérée'];
 /* ---------- 2. L'état de l'application ---------- */
 const etat = {
   resto: 'braises',   // resto affiché dans le menu
-  filtre: 'tout',     // tout, veggie, vegan, petitprix, viande, prot
+  filtre: 'tout',     // tout, veggie, vegan, petitprix, viande, prot, sansgluten, sanslait
   chargement: false,  // true pendant un appel à l'API
   erreurMenu: '',     // message si l'API ne répond pas
   panier: [],         // lignes : { platId, resto, nom, regime, kcal, prot, prix, qte }
@@ -112,11 +112,44 @@ function badge(kcal, prot) {
   return '<span class="badge"><span>' + kcal + ' kcal</span><span>' + prot + ' g prot.</span></span>';
 }
 
-// Les filtres veggie, vegan et ≤ 10 € sont faits par l'API.
-// « Viande » et « +30 g prot. » n'existent pas dans l'API : on les fait ici, dans le navigateur.
+// Vrai si la liste contient la valeur (ex. contient(['gluten', 'lait'], 'lait') → true)
+function contient(liste, valeur) {
+  for (let i = 0; i < liste.length; i++) {
+    if (liste[i] === valeur) { return true; }
+  }
+  return false;
+}
+
+// Les noms des allergènes tels qu'on les affiche (la base les stocke sans accent)
+const NOMS_ALLERGENES = {
+  gluten: 'gluten', lait: 'lait', oeuf: 'œuf', soja: 'soja', arachide: 'arachide',
+  fruits_a_coque: 'fruits à coque', sesame: 'sésame', moutarde: 'moutarde',
+  poisson: 'poisson', crustaces: 'crustacés', mollusques: 'mollusques',
+  celeri: 'céleri', lupin: 'lupin', sulfites: 'sulfites'
+};
+
+// La ligne « Allergènes : gluten, lait » affichée sur chaque plat
+function texteAllergenes(liste) {
+  if (liste.length === 0) {
+    return '<b>Allergènes :</b> aucun des 14 allergènes majeurs';
+  }
+  let noms = '';
+  for (let i = 0; i < liste.length; i++) {
+    let nom = liste[i];
+    if (NOMS_ALLERGENES[nom]) { nom = NOMS_ALLERGENES[nom]; }
+    if (i > 0) { noms = noms + ', '; }
+    noms = noms + nom;
+  }
+  return '<b>Allergènes :</b> ' + noms;
+}
+
+// Les filtres veggie, vegan, ≤ 10 € et sans gluten sont faits par l'API.
+// « Viande », « +30 g prot. » et « Sans lait » n'existent pas dans l'API : on les fait ici, dans le navigateur.
 function passeLeFiltre(v) {
   if (etat.filtre === 'viande') { return v.regime === 'viande'; }
   if (etat.filtre === 'prot') { return v.prot >= 30; }
+  // Sans lait : on cache les versions dont la liste d'allergènes contient « lait »
+  if (etat.filtre === 'sanslait') { return !contient(v.allergenes, 'lait'); }
   return true;
 }
 
@@ -243,6 +276,11 @@ function chargerMenu() {
   if (etat.filtre === 'petitprix') {
     adresse = API + '/menus?stand=' + r.id + '&max_price=10';
   }
+  // Sans gluten : on utilise le label calculé par l'API (case « sans gluten » de la base).
+  // Il est plus prudent que la liste d'allergènes : la sauce soja ou le miso peuvent contenir des traces.
+  if (etat.filtre === 'sansgluten') {
+    adresse = API + '/menus?stand=' + r.id + '&label=sans_gluten';
+  }
 
   etat.chargement = true;
   etat.erreurMenu = '';
@@ -323,6 +361,7 @@ function afficherMenu() {
     }
 
     html += '<p class="item-error" role="alert" hidden></p>' +
+      '<p class="item-allergenes">' + texteAllergenes(premiere.allergenes) + '</p>' +
       '<div class="item-foot"><span class="item-badge">' + badge(premiere.kcal, premiere.prot) + '</span>' +
       '<button type="button" class="btn btn-pink add">+ Ajouter · ' + euros(plat.prix) + '</button></div></article>';
   }
@@ -804,13 +843,14 @@ document.addEventListener('click', function (e) {
   }
 });
 
-// Le badge nutrition suit la version choisie
+// Le badge nutrition et les allergènes suivent la version choisie
 document.getElementById('menu').addEventListener('change', function (e) {
   const carte = e.target.closest('.item');
   if (!carte) { return; }
   const plat = RESTOS[etat.resto].plats[Number(carte.dataset.plat)];
   const v = plat.versions[Number(e.target.value)];
   carte.querySelector('.item-badge').innerHTML = badge(v.kcal, v.prot);
+  carte.querySelector('.item-allergenes').innerHTML = texteAllergenes(v.allergenes);
   carte.querySelector('.item-error').hidden = true;
 });
 

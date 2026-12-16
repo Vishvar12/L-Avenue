@@ -1060,7 +1060,58 @@
           }
         },
         {
-          "name": "4.8 Statut → servie",
+          "name": "4.8 Écran de la salle : numéro dans « prêtes »",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Réponse en JSON\", function () {",
+                  "    pm.response.to.have.header(\"Content-Type\", \"application/json; charset=utf-8\");",
+                  "});",
+                  "pm.test(\"Le numéro de la commande est dans « pretes »\", function () {",
+                  "    const pretes = pm.response.json().pretes;",
+                  "    let trouve = false;",
+                  "    for (let i = 0; i < pretes.length; i++) {",
+                  "        if (pretes[i].numero === Number(pm.collectionVariables.get(\"commande_id\"))) { trouve = true; }",
+                  "    }",
+                  "    pm.expect(trouve).to.eql(true);",
+                  "});",
+                  "pm.test(\"Aucune donnée personnelle (seulement numero, stand_id, stand)\", function () {",
+                  "    const donnees = pm.response.json();",
+                  "    const tickets = donnees.pretes.concat(donnees.en_preparation);",
+                  "    for (let i = 0; i < tickets.length; i++) {",
+                  "        pm.expect(Object.keys(tickets[i])).to.have.members([\"numero\", \"stand_id\", \"stand\"]);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base}}/ready",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "ready"
+              ]
+            },
+            "description": "Le grand écran de la salle : route publique, seulement des numéros et des stands.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "4.9 Statut → servie",
           "event": [
             {
               "listen": "test",

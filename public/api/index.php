@@ -44,6 +44,11 @@ try {
         suivreCommande($morceaux[1]);
     }
 
+    // GET /api/ready : grand écran de la salle (numéros en préparation et prêts)
+    if ($methode === 'GET' && $chemin === '/ready') {
+        ecranSalle();
+    }
+
     // ---------- Routes privées des stands (jeton Bearer) ----------
 
     // GET /api/stands/{id}/orders : les tickets à préparer d'un stand

@@ -388,3 +388,49 @@ function changerStatut($commandeId)
         'alerte_client'    => $alerte,
     ]);
 }
+
+// ---------------------------------------------------------
+// GET /api/ready : le grand écran de la salle (route publique)
+// Il affiche les numéros « en préparation » et « prêts » du jour.
+// Minimisation des données : SEULEMENT le numéro et le stand,
+// jamais le prénom, la table ni les plats.
+// ---------------------------------------------------------
+function ecranSalle()
+{
+    $pdo = connexion();
+
+    // Une seule requête : les tickets du jour qui ne sont pas encore servis.
+    // CURDATE() = aujourd'hui à 0 h : les vieux tickets oubliés n'apparaissent pas.
+    // Les plus récents d'abord (maj_le = heure du dernier changement de statut).
+    $requete = $pdo->prepare("SELECT sc.commande_id, sc.statut, r.id AS stand_id, r.nom AS stand
+        FROM sous_commandes sc
+        JOIN restos r ON r.id = sc.resto_id
+        JOIN commandes c ON c.id = sc.commande_id
+        WHERE sc.statut IN ('en_preparation', 'prete')
+          AND c.cree_le >= CURDATE()
+        ORDER BY sc.maj_le DESC
+        LIMIT 60");
+    $requete->execute();
+    $lignes = $requete->fetchAll();
+
+    // On range chaque ticket dans la bonne liste
+    $enPreparation = [];
+    $pretes = [];
+    foreach ($lignes as $ligne) {
+        $ticket = [
+            'numero'   => (int) $ligne['commande_id'],
+            'stand_id' => (int) $ligne['stand_id'],
+            'stand'    => $ligne['stand'],
+        ];
+        if ($ligne['statut'] === 'prete') {
+            $pretes[] = $ticket;
+        } else {
+            $enPreparation[] = $ticket;
+        }
+    }
+
+    repondre(200, [
+        'en_preparation' => $enPreparation,
+        'pretes'         => $pretes,
+    ]);
+}

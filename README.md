@@ -121,6 +121,7 @@ Dans les exemples, `$API` est l'adresse de base de l'API (voir ci-dessus). Toute
 | GET | `/menus?label=…&max_price=…&stand=…` | public | 200, 400 |
 | POST | `/orders` | public (sans compte) | 201, 400 |
 | GET | `/orders/{code_suivi}` | public (code secret) | 200, 404 |
+| GET | `/ready` | public (écran de la salle) | 200 |
 | GET | `/stands/{id}/orders` | stand (Bearer) | 200, 400, 401, 403 |
 | PATCH | `/orders/{id}/status` | stand (Bearer) | 200, 400, 401, 404 |
 | POST | `/clients` | public (bonus RGPD) | 201, 400, 409 |
@@ -212,6 +213,8 @@ Erreurs **400** :
 - `label=pizza` → `label invalide. Valeurs possibles : vegetarien (ou veggie), vegan, sans_gluten, local`
 - `max_price=abc` → `max_price doit être un nombre positif, ex. max_price=10`
 - `stand=x` → `stand doit être un numéro, ex. stand=2`
+
+Dans la maquette, le filtre **Sans gluten** appelle `?label=sans_gluten` : il s'appuie sur la case « sans gluten » de la base, plus prudente que la liste d'allergènes (sauce soja, miso…). Le filtre **Sans lait** est fait dans le navigateur, avec la liste `allergenes` de chaque plat. Chaque plat affiche aussi la ligne « Allergènes : … » de la version choisie. Ces informations sont **indicatives** : elles restent à valider par l'équipe des menus.
 
 ### 5.4 Passer une commande
 
@@ -452,6 +455,29 @@ Erreurs :
 - **401** : pas connecté, ou e-mail / mot de passe incorrect (même message dans les deux cas, pour ne pas révéler quels e-mails ont un compte) ;
 - **409** : un compte existe déjà avec cet e-mail.
 
+### 5.10 Écran de la salle (grand écran)
+
+Une télé au-dessus des stands affiche les numéros **en préparation** et **prêts**. La page `public/ecran.html` appelle cette route toutes les 5 secondes (polling, comme le téléphone et la tablette).
+
+```bash
+curl -i "$API/ready"
+```
+
+```json
+{
+    "en_preparation": [ { "numero": 23, "stand_id": 1, "stand": "Yoru" } ],
+    "pretes": [
+        { "numero": 22, "stand_id": 2, "stand": "Braises" },
+        { "numero": 22, "stand_id": 5, "stand": "Fika" }
+    ]
+}
+```
+
+- Route **publique**, sans jeton : elle ne renvoie que le **numéro de commande** et le **stand**. Jamais de prénom, de table ni de plat (minimisation RGPD).
+- Seulement les commandes **du jour** (`cree_le >= CURDATE()`), 60 tickets au maximum, les plus récents d'abord.
+- Une commande avec 2 stands apparaît 2 fois (un ticket par stand) : le client sait à quels comptoirs aller.
+- Sur l'écran, un numéro qui vient de passer à « prêt » clignote 3 fois (pas d'animation si le système demande de réduire les animations).
+
 ---
 
 ## 6. Codes HTTP utilisés
@@ -491,7 +517,8 @@ Les tests vérifient les codes HTTP et les règles métier :
 - la commande est découpée en 2 tickets, pour un total de 15,90 € ;
 - un saut d'étape est refusé ;
 - le passage à « prête » renvoie `alerte_client: true` ;
-- le client voit son ticket « prête ».
+- le client voit son ticket « prête » ;
+- l'écran de la salle affiche le numéro dans « prêtes », sans aucune donnée personnelle.
 
 ### curl (terminal)
 

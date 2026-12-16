@@ -225,6 +225,8 @@ body.wire .vote-row { border-color: #BBB; }
 .item-head h3 { font-size: 19px; text-transform: uppercase; }
 .price { font-weight: 900; font-stretch: 125%; font-size: 19px; white-space: nowrap; }
 .item-desc { color: var(--muted); font-size: 14px; }
+/* Allergènes : sur chaque plat, en texte (pas seulement une icône), bien contrasté */
+.item-allergenes { font-size: 13px; color: var(--ink); background: var(--pale); border-radius: 8px; padding: 4px 8px; margin: 6px 0; }
 .versions { border: 0; display: grid; gap: 8px; }
 .versions legend { font: 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
 .version { display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--ink); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
