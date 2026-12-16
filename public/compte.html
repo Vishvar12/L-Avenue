@@ -4,104 +4,133 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>L'Avenue · Mon compte</title>
+  <meta name="theme-color" content="#F16FAA">
+  <link rel="icon" href="kit/00-LAvenue/lavenue-logo-rose.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="compte.css">
 </head>
 <body>
 
-  <header class="barre">
-    <a class="barre-logo" href="index.html" id="lien-retour">← L'AVENUE</a>
-    <p class="barre-titre">Mon compte</p>
-  </header>
+  <div class="compte">
 
-  <main class="page">
+    <!-- Panneau de gauche : le décor (les 5 devantures flottent autour du logo) -->
+    <aside class="scene" aria-hidden="true">
+      <img class="scene-logo" src="kit/00-LAvenue/lavenue-logo-nuit.svg" alt="">
+      <p class="scene-mot titre-av"><span>Mon</span><span>compte</span></p>
+      <img class="flotte f1" src="kit/00-LAvenue/devanture-1-yoru.svg" alt="">
+      <img class="flotte f2" src="kit/00-LAvenue/devanture-2-braises.svg" alt="">
+      <img class="flotte f3" src="kit/00-LAvenue/devanture-3-lescale.svg" alt="">
+      <img class="flotte f4" src="kit/00-LAvenue/devanture-4-spot.svg" alt="">
+      <img class="flotte f5" src="kit/00-LAvenue/devanture-5-fika.svg" alt="">
+    </aside>
 
-    <!-- Message général (succès ou erreur), lu par les lecteurs d'écran -->
-    <p class="message" id="message" role="status" hidden></p>
+    <div class="cote">
+      <header class="barre">
+        <a class="retour" href="index.html" id="lien-retour">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          Retour au site
+        </a>
+        <img class="barre-logo" src="kit/00-LAvenue/lavenue-logo-nuit.svg" alt="L'Avenue">
+      </header>
 
-    <!-- ============ CLIENT NON CONNECTÉ ============ -->
-    <section id="bloc-invite">
-      <h1 class="titre">Ton compte L'Avenue</h1>
-      <p class="intro">Le compte est <b>facultatif</b> : tu peux toujours commander sans compte.
-        Avec un compte, tu retrouves tes commandes et le stand t'appelle par ton prénom.</p>
+      <main class="page">
 
-      <!-- Deux onglets : se connecter / créer un compte -->
-      <div class="onglets" role="group" aria-label="Choisir une action">
-        <button type="button" class="onglet" id="onglet-connexion" aria-pressed="true">J'ai un compte</button>
-        <button type="button" class="onglet" id="onglet-inscription" aria-pressed="false">Créer un compte</button>
-      </div>
+        <!-- Message général (succès ou erreur), lu par les lecteurs d'écran -->
+        <p class="message" id="message" role="status" hidden></p>
 
-      <!-- Formulaire 1 : connexion -->
-      <form class="carte" id="form-connexion" novalidate>
-        <label for="connexion-email">E-mail</label>
-        <input type="email" id="connexion-email" autocomplete="email" required>
+        <!-- ============ CLIENT NON CONNECTÉ ============ -->
+        <section id="bloc-invite" class="entre">
+          <h1 class="titre titre-av">Ton compte<br>L'Avenue</h1>
+          <p class="intro">Le compte est <b>facultatif</b> : tu peux toujours commander sans compte.
+            Avec un compte, tu retrouves tes commandes et le stand t'appelle par ton prénom.</p>
 
-        <label for="connexion-mdp">Mot de passe</label>
-        <input type="password" id="connexion-mdp" autocomplete="current-password" required>
+          <!-- Deux onglets : se connecter / créer un compte -->
+          <div class="onglets" role="group" aria-label="Choisir une action">
+            <button type="button" class="onglet" id="onglet-connexion" aria-pressed="true">J'ai un compte</button>
+            <button type="button" class="onglet" id="onglet-inscription" aria-pressed="false">Créer un compte</button>
+            <span class="onglets-curseur" aria-hidden="true"></span>
+          </div>
 
-        <button type="submit" class="btn btn-rose">Se connecter</button>
-      </form>
+          <!-- Formulaire 1 : connexion -->
+          <form class="carte formulaire" id="form-connexion" novalidate>
+            <div class="champ">
+              <label for="connexion-email">E-mail</label>
+              <input type="email" id="connexion-email" autocomplete="email" required>
+            </div>
+            <div class="champ">
+              <label for="connexion-mdp">Mot de passe</label>
+              <input type="password" id="connexion-mdp" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="bouton bouton-rose bouton-plein">Se connecter</button>
+          </form>
 
-      <!-- Formulaire 2 : inscription (consentement obligatoire) -->
-      <form class="carte" id="form-inscription" novalidate hidden>
-        <label for="inscription-prenom">Prénom</label>
-        <input type="text" id="inscription-prenom" autocomplete="given-name" maxlength="40" required>
+          <!-- Formulaire 2 : inscription (consentement obligatoire) -->
+          <form class="carte formulaire" id="form-inscription" novalidate hidden>
+            <div class="champ">
+              <label for="inscription-prenom">Prénom</label>
+              <input type="text" id="inscription-prenom" autocomplete="given-name" maxlength="40" required>
+            </div>
+            <div class="champ">
+              <label for="inscription-email">E-mail</label>
+              <input type="email" id="inscription-email" autocomplete="email" maxlength="120" required>
+            </div>
+            <div class="champ">
+              <label for="inscription-mdp">Mot de passe <span class="aide">(8 caractères minimum)</span></label>
+              <input type="password" id="inscription-mdp" autocomplete="new-password" minlength="8" maxlength="72" required>
+            </div>
 
-        <label for="inscription-email">E-mail</label>
-        <input type="email" id="inscription-email" autocomplete="email" maxlength="120" required>
+            <!-- RGPD : case NON cochée par défaut, texte clair sur ce qu'on garde et pourquoi -->
+            <label class="case">
+              <input type="checkbox" id="inscription-consentement">
+              <span>J'accepte que L'Avenue garde mon <b>e-mail</b> et mon <b>prénom</b> pour retrouver mes commandes.
+                Je peux voir ou supprimer mes données à tout moment depuis cette page.</span>
+            </label>
 
-        <label for="inscription-mdp">Mot de passe <span class="aide">(8 caractères minimum)</span></label>
-        <input type="password" id="inscription-mdp" autocomplete="new-password" minlength="8" maxlength="72" required>
+            <button type="submit" class="bouton bouton-rose bouton-plein">Créer mon compte</button>
+            <p class="aide">On ne demande ni téléphone ni adresse. Ton mot de passe est chiffré (haché) : personne ne peut le lire.</p>
+          </form>
+        </section>
 
-        <!-- RGPD : case NON cochée par défaut, texte clair sur ce qu'on garde et pourquoi -->
-        <label class="case">
-          <input type="checkbox" id="inscription-consentement">
-          <span>J'accepte que L'Avenue garde mon <b>e-mail</b> et mon <b>prénom</b> pour retrouver mes commandes.
-            Je peux voir ou supprimer mes données à tout moment depuis cette page.</span>
-        </label>
+        <!-- ============ CLIENT CONNECTÉ ============ -->
+        <section id="bloc-client" class="entre" hidden>
+          <h1 class="titre titre-av" id="bonjour">Bonjour !</h1>
 
-        <button type="submit" class="btn btn-rose">Créer mon compte</button>
-        <p class="aide">On ne demande ni téléphone ni adresse. Ton mot de passe est chiffré (haché) : personne ne peut le lire.</p>
-      </form>
-    </section>
+          <div class="actions">
+            <a class="bouton bouton-rose" href="index.html" id="lien-commander">Commander</a>
+            <button type="button" class="bouton bouton-contour" id="btn-deconnexion">Se déconnecter</button>
+          </div>
 
-    <!-- ============ CLIENT CONNECTÉ ============ -->
-    <section id="bloc-client" hidden>
-      <h1 class="titre" id="bonjour">Bonjour !</h1>
+          <!-- Droit d'accès (RGPD, article 15) : tout ce que L'Avenue garde sur moi -->
+          <div class="carte">
+            <h2>Mes données</h2>
+            <dl class="donnees">
+              <div><dt>Prénom</dt><dd id="donnee-prenom"></dd></div>
+              <div><dt>E-mail</dt><dd id="donnee-email"></dd></div>
+              <div><dt>Compte créé le</dt><dd id="donnee-cree"></dd></div>
+              <div><dt>Consentement donné le</dt><dd id="donnee-consentement"></dd></div>
+            </dl>
+          </div>
 
-      <!-- Droit d'accès (RGPD, article 15) : tout ce que L'Avenue garde sur moi -->
-      <div class="carte">
-        <h2>Mes données</h2>
-        <dl class="donnees">
-          <dt>Prénom</dt><dd id="donnee-prenom"></dd>
-          <dt>E-mail</dt><dd id="donnee-email"></dd>
-          <dt>Compte créé le</dt><dd id="donnee-cree"></dd>
-          <dt>Consentement donné le</dt><dd id="donnee-consentement"></dd>
-        </dl>
-      </div>
+          <div class="carte">
+            <h2>Mes commandes <span class="compteur" id="nb-commandes">0</span></h2>
+            <div id="liste-commandes"></div>
+          </div>
 
-      <div class="carte">
-        <h2>Mes commandes <span class="compteur" id="nb-commandes">0</span></h2>
-        <div id="liste-commandes"></div>
-      </div>
+          <!-- Droit à l'effacement (RGPD, article 17) -->
+          <div class="carte carte-danger">
+            <h2>Supprimer mon compte</h2>
+            <p>Ton e-mail, ton prénom et ton mot de passe seront effacés. Tes anciennes commandes restent
+              pour la comptabilité, mais sans aucun nom.</p>
+            <button type="button" class="bouton bouton-danger" id="btn-supprimer">Supprimer mon compte</button>
+          </div>
+        </section>
 
-      <div class="actions">
-        <a class="btn btn-rose" href="index.html" id="lien-commander">Commander</a>
-        <button type="button" class="btn" id="btn-deconnexion">Se déconnecter</button>
-      </div>
-
-      <!-- Droit à l'effacement (RGPD, article 17) -->
-      <div class="carte carte-danger">
-        <h2>Supprimer mon compte</h2>
-        <p>Ton e-mail, ton prénom et ton mot de passe seront effacés. Tes anciennes commandes restent
-          pour la comptabilité, mais sans aucun nom.</p>
-        <button type="button" class="btn btn-danger" id="btn-supprimer">Supprimer mon compte</button>
-      </div>
-    </section>
-
-  </main>
+      </main>
+    </div>
+  </div>
 
   <script src="compte.js"></script>
 </body>

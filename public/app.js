@@ -105,7 +105,7 @@ function picto(regime) {
   if (regime === 'veggie') {
     return '<span class="pi pi-veggie" aria-hidden="true"></span>';
   }
-  return '<svg class="pi" viewBox="0 0 12 11" aria-hidden="true"><path d="M6 1 11 10H1z" style="fill:var(--pink);stroke:currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  return '<svg class="pi" viewBox="0 0 12 11" aria-hidden="true"><path d="M6 1 11 10H1z" fill="#F16FAA" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 }
 
 function badge(kcal, prot) {
@@ -174,10 +174,11 @@ function toast(texte) {
   setTimeout(function () { t.hidden = true; }, 3200);
 }
 
+// La devanture du stand (dessin SVG du kit des chartes)
+const DEVANTURES = { yoru: 1, braises: 2, escale: 3, spot: 4, fika: 5 };
+const FICHIERS_DEVANTURES = { yoru: 'yoru', braises: 'braises', escale: 'lescale', spot: 'spot', fika: 'fika' };
 function devanture(cle, classe) {
-  const r = RESTOS[cle];
-  return '<div class="' + classe + ' brand b-' + cle + '"><div class="awning"></div><div class="store-body">' +
-    '<span class="brand-name">' + r.logo + '</span><span class="brand-tag">' + r.tag + '</span></div></div>';
+  return '<img class="' + classe + '" src="kit/00-LAvenue/devanture-' + DEVANTURES[cle] + '-' + FICHIERS_DEVANTURES[cle] + '.svg" alt="" width="170" height="200">';
 }
 
 // Lit la réponse de l'API. Si le code HTTP n'est pas 2xx, on lance une erreur
@@ -193,20 +194,6 @@ function lireReponse(reponse) {
   });
 }
 
-/* ---------- 4. Le site : grille des enseignes ---------- */
-function afficherEnseignes() {
-  let html = '';
-  for (let i = 0; i < ORDRE.length; i++) {
-    const cle = ORDRE[i];
-    html += '<button type="button" class="store" data-resto="' + cle + '">' + devanture(cle, 'store-front') +
-      '<span class="store-cap">' + RESTOS[cle].num + ' · ' + RESTOS[cle].cat + '</span></button>';
-  }
-  html += '<div class="store"><div class="store-front brand b-fizz"><div class="awning"></div><div class="store-body">' +
-    '<span class="brand-name">FIZZ</span><span class="brand-tag">Bar central</span></div></div>' +
-    '<span class="store-cap">Bar · sans alcool</span></div>';
-  document.getElementById('brandGrid').innerHTML = html;
-}
-
 /* ---------- 5. Commande : liste des restos ---------- */
 function afficherRestos() {
   let html = '';
@@ -215,11 +202,11 @@ function afficherRestos() {
     const r = RESTOS[cle];
     let actif = 'false';
     if (cle === etat.resto) { actif = 'true'; }
-    html += '<button type="button" class="resto-row" data-resto="' + cle + '" aria-current="' + actif + '">' +
-      '<div class="mini brand b-' + cle + '"><div class="awning"></div><div class="store-body"><span class="brand-name">' + r.logo + '</span></div></div>' +
-      '<div class="r-info"><span class="kicker">' + r.num + ' · ' + r.cat + '</span>' +
-      '<span class="r-name">' + r.logo + '</span><span>' + r.info + '</span>' +
-      '<span class="r-meta">≈ ' + r.attente + ' min</span></div></button>';
+    html += '<button type="button" class="resto-row t-' + cle + '" data-resto="' + cle + '" aria-current="' + actif + '">' +
+      devanture(cle, 'resto-dev') +
+      '<span class="r-info"><span class="etiquette">' + r.num + ' · ' + r.cat + '</span>' +
+      '<span class="r-name nom-stand">' + r.logo + '</span><span class="r-txt">' + r.info + '</span></span>' +
+      '<span class="r-meta">≈ ' + r.attente + ' min</span></button>';
   }
   document.getElementById('restoList').innerHTML = html;
 }
@@ -304,8 +291,9 @@ function chargerMenu() {
 function afficherMenu() {
   const cle = etat.resto;
   const r = RESTOS[cle];
-  let html = '<div class="menu-banner brand b-' + cle + '"><div class="awning"></div><div class="menu-banner-in">' +
-    '<span class="brand-name">' + r.logo + '</span><span class="brand-tag">' + r.num + ' · ' + r.tag + '</span>' +
+  let html = '<div class="menu-stand t-' + cle + '"><div class="menu-banner">' + devanture(cle, 'menu-dev') +
+    '<div class="menu-banner-in"><span class="etiquette">' + r.num + ' · ' + r.tag + '</span>' +
+    '<span class="nom-stand menu-nom">' + r.logo + '</span>' +
     '<span class="meta">≈ ' + r.attente + ' min · valeurs indicatives par portion</span></div></div>';
 
   if (cle === 'yoru') {
@@ -313,11 +301,11 @@ function afficherMenu() {
   }
 
   if (etat.chargement) {
-    document.getElementById('menu').innerHTML = html + '<p class="empty">Chargement du menu…</p>';
+    document.getElementById('menu').innerHTML = html + '<div class="items"><div class="item item-fantome"></div><div class="item item-fantome"></div><div class="item item-fantome"></div></div></div>';
     return;
   }
   if (etat.erreurMenu !== '') {
-    document.getElementById('menu').innerHTML = html + '<p class="empty">' + etat.erreurMenu + '</p>';
+    document.getElementById('menu').innerHTML = html + '<p class="empty">' + etat.erreurMenu + '</p></div>';
     return;
   }
 
@@ -337,17 +325,17 @@ function afficherMenu() {
 
     // Un titre à chaque nouvelle rubrique (Japon, Vietnam, Burgers, Kaffe...)
     if (plat.rubrique !== rubriqueAffichee) {
-      html += '<p class="kicker">' + plat.rubrique + '</p>';
+      html += '<p class="rubrique nom-stand">' + plat.rubrique + '</p>';
       rubriqueAffichee = plat.rubrique;
     }
 
     const premiere = plat.versions[visibles[0]];
-    html += '<article class="item" data-plat="' + p + '">' +
-      '<div class="item-head"><h3 class="title">' + plat.nom + '</h3><span class="price">' + euros(plat.prix) + '</span></div>';
+    html += '<article class="item" data-plat="' + p + '" style="--i:' + nbAffiches + '">' +
+      '<div class="item-head"><h3 class="item-nom">' + plat.nom + '</h3><span class="price">' + euros(plat.prix) + '</span></div>';
     if (plat.desc !== '') { html += '<p class="item-desc">' + plat.desc + '</p>'; }
 
     if (plat.versions.length > 1) {
-      html += '<fieldset class="versions"><legend>Choisis ta version</legend>';
+      html += '<fieldset class="versions"><legend class="sr-only">Choisis ta version</legend>';
       for (let k = 0; k < visibles.length; k++) {
         const v = plat.versions[visibles[k]];
         let coche = '';
@@ -363,13 +351,14 @@ function afficherMenu() {
     html += '<p class="item-error" role="alert" hidden></p>' +
       '<p class="item-allergenes">' + texteAllergenes(premiere.allergenes) + '</p>' +
       '<div class="item-foot"><span class="item-badge">' + badge(premiere.kcal, premiere.prot) + '</span>' +
-      '<button type="button" class="btn btn-pink add">+ Ajouter · ' + euros(plat.prix) + '</button></div></article>';
+      '<button type="button" class="bouton bouton-stand bouton-petit add">+ Ajouter</button></div></article>';
   }
   html += '</div>';
 
   if (nbAffiches === 0) {
     html += '<p class="empty">Rien ici avec ce filtre. Essaie « Tout » ou un autre resto.</p>';
   }
+  html += '</div>';
   document.getElementById('menu').innerHTML = html;
 }
 
@@ -393,9 +382,9 @@ function ajouter(carte, bouton) {
     erreur.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5v.2"/></svg>' +
       '<span>' + plat.nom + ' · ' + ver.nom + ' n\'est plus dispo chez ' + RESTOS[etat.resto].logo + '. Choisis une autre version ?</span>';
     erreur.hidden = false;
-    carte.classList.remove('shake');
+    carte.classList.remove('secoue');
     void carte.offsetWidth; // relance l'animation
-    carte.classList.add('shake');
+    carte.classList.add('secoue');
     const label = carte.querySelector('input[value="' + v + '"]').closest('.version');
     if (label) { label.classList.add('off'); }
     return;
@@ -446,10 +435,16 @@ function majPanier(animer) {
   const btn = document.getElementById('cartBtn');
   document.getElementById('cartCount').textContent = t.nb;
   if (t.nb > 0) { btn.classList.add('has'); } else { btn.classList.remove('has'); }
+  // Le compteur de la barre du site (en haut de l'accueil)
+  const compteSite = document.getElementById('avCount');
+  compteSite.textContent = t.nb;
+  if (t.nb > 0) { compteSite.classList.add('plein'); } else { compteSite.classList.remove('plein'); }
   if (animer) {
-    btn.classList.remove('bump');
+    btn.classList.remove('rebond');
+    compteSite.classList.remove('rebond');
     void btn.offsetWidth;
-    btn.classList.add('bump');
+    btn.classList.add('rebond');
+    compteSite.classList.add('rebond');
   }
 
   const barre = document.getElementById('cartBar');
@@ -479,7 +474,7 @@ function afficherPanier(message) {
   const zone = document.getElementById('cart');
   const t = totalPanier();
   if (t.nb === 0) {
-    zone.innerHTML = '<h2 class="title cart-title">Ton panier</h2><p class="empty">Ton panier est vide. Choisis un resto et ajoute un plat.</p>';
+    zone.innerHTML = '<h2 class="titre-av cart-title">Ton panier</h2><div class="panier-vide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l-1.4 11.2a2 2 0 0 1-2 1.8H8.4a2 2 0 0 1-2-1.8z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><p>Ton panier est vide. Choisis un resto et ajoute un plat.</p></div>';
     return;
   }
 
@@ -497,7 +492,7 @@ function afficherPanier(message) {
     }
     if (lignes !== '') {
       nbRestos++;
-      html += '<div class="cart-group"><div class="cart-group-head brand b-' + cle + '"><span>' + RESTOS[cle].num + ' · ' + RESTOS[cle].logo.toUpperCase() + '</span><span>≈ ' + RESTOS[cle].attente + ' min</span></div>' + lignes + '</div>';
+      html += '<div class="cart-group"><div class="cart-group-head t-' + cle + '"><span class="nom-stand">' + RESTOS[cle].logo + '</span><span class="etiquette">' + RESTOS[cle].num + ' · ≈ ' + RESTOS[cle].attente + ' min</span></div>' + lignes + '</div>';
     }
   }
 
@@ -509,13 +504,13 @@ function afficherPanier(message) {
     erreur = '<p class="item-error" role="alert"><span>' + message + '</span></p>';
   }
 
-  zone.innerHTML = '<h2 class="title cart-title">' + titre + '</h2>' + html +
+  zone.innerHTML = '<h2 class="titre-av cart-title">' + titre + '</h2>' + html +
     '<p class="note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5v.2"/></svg>' +
     '<span>Un allergène ? Chaque plat affiche les 14 allergènes réglementaires sur sa fiche.</span></p>' +
     blocRetrait() +
-    '<div class="total"><span class="title">TOTAL</span><b>' + euros(t.total) + '</b></div>' + erreur +
-    '<div class="pay"><button type="button" class="btn btn-dark" data-payer="apple">Payer avec Apple Pay</button>' +
-    '<button type="button" class="btn btn-pink" data-payer="carte">Payer par carte · ' + euros(t.total) + '</button></div>' +
+    '<div class="total"><span class="titre-av">Total</span><b>' + euros(t.total) + '</b></div>' + erreur +
+    '<div class="pay"><button type="button" class="bouton" data-payer="apple">Payer avec Apple Pay</button>' +
+    '<button type="button" class="bouton bouton-rose" data-payer="carte">Payer par carte · ' + euros(t.total) + '</button></div>' +
     '<p class="secure">Pas de compte à créer · paiement simulé</p>';
 }
 
@@ -546,11 +541,11 @@ function blocRetrait() {
   prenom.textContent = etat.retraitPrenom;
 
   return '<div class="retrait">' +
-    '<p class="title retrait-titre">À emporter</p>' +
-    '<label for="retraitPrenom">Ton prénom <small>(on t\'appelle au comptoir)</small></label>' +
-    '<input type="text" id="retraitPrenom" maxlength="40" autocomplete="given-name" value="' + prenom.innerHTML.replace(/"/g, '&quot;') + '">' +
-    '<label for="retraitHeure">Heure de retrait</label>' +
-    '<select id="retraitHeure">' + options + '</select>' +
+    '<p class="titre-av retrait-titre">À emporter</p>' +
+    '<label class="champ-label" for="retraitPrenom">Ton prénom <small>(on t\'appelle au comptoir)</small></label>' +
+    '<input type="text" class="saisie" id="retraitPrenom" maxlength="40" autocomplete="given-name" value="' + prenom.innerHTML.replace(/"/g, '&quot;') + '">' +
+    '<label class="champ-label" for="retraitHeure">Heure de retrait</label>' +
+    '<select class="saisie" id="retraitHeure">' + options + '</select>' +
     '<p class="muted">Ta commande est préparée pour cette heure-là, et payée en ligne.</p>' +
   '</div>';
 }
@@ -689,7 +684,7 @@ function afficherSuivi() {
     prenom.textContent = c.retrait.prenom;
     ou = 'à emporter · retrait à ' + c.retrait.heure + ' au nom de ' + prenom.innerHTML;
   }
-  let html = '<h2 class="title cart-title">C\'est parti !</h2>' +
+  let html = '<h2 class="titre-av cart-title">C\'est parti !</h2>' +
     '<p class="muted">Commande n°' + c.id + ' · ' + ou + '. Garde cette page ouverte : on te prévient pour chaque resto.</p><br>';
 
   for (let i = 0; i < c.groupes.length; i++) {
@@ -700,7 +695,7 @@ function afficherSuivi() {
     let etape = g.etape;
     if (g.recupere) { etape = 3; }
 
-    let classe = 'track-card';
+    let classe = 'track-card t-' + g.resto;
     if (etape === 2) { classe += ' ready-card'; }
 
     let etapes = '';
@@ -716,15 +711,15 @@ function afficherSuivi() {
     if (etape === 2) { message = 'Prête ! Viens la chercher au ' + r.num; }
     if (etape === 3) { message = 'Récupérée. Bon appétit !'; }
 
-    html += '<div class="' + classe + '"><div class="track-head"><span>' + r.num + ' · ' + r.logo.toUpperCase() + '</span><span class="pill">' + ETAPES[etape] + '</span></div>' +
+    html += '<div class="' + classe + '"><div class="track-head"><span class="nom-stand">' + r.logo + '</span><span class="pastille">' + ETAPES[etape] + '</span></div>' +
       '<p class="track-items">' + g.plats.join(', ') + '</p><ol class="steps">' + etapes + '</ol><p class="track-msg">' + message + '</p>';
     if (etape === 2) {
-      html += '<button type="button" class="btn btn-dark" data-recupere="' + i + '">C\'est récupéré</button>';
+      html += '<button type="button" class="bouton bouton-stand" data-recupere="' + i + '">C\'est récupéré</button>';
     }
     html += '</div>';
   }
   html += '<div class="signs"><span class="sign-pill">← N°1 – N°3</span><span class="sign-pill">N°4 – N°5 →</span></div>' +
-    '<br><button type="button" class="btn btn-block" id="nouvelle">Nouvelle commande</button>';
+    '<button type="button" class="bouton bouton-contour bouton-plein" id="nouvelle">Nouvelle commande</button>';
   document.getElementById('cart').innerHTML = html;
 }
 
@@ -749,6 +744,16 @@ function allerA(etape) {
 }
 
 function changerVue(vue) {
+  // Le navigateur sait animer le passage d'une vue à l'autre : on lui demande
+  if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.dataset.versVue = vue;
+    document.startViewTransition(function () { appliquerVue(vue); });
+  } else {
+    appliquerVue(vue);
+  }
+}
+
+function appliquerVue(vue) {
   const site = document.getElementById('site');
   const commande = document.getElementById('order');
   if (vue === 'order') {
@@ -757,10 +762,6 @@ function changerVue(vue) {
   } else {
     site.hidden = false;
     commande.hidden = true;
-  }
-  const boutons = document.querySelectorAll('[data-view]');
-  for (let i = 0; i < boutons.length; i++) {
-    boutons[i].setAttribute('aria-pressed', String(boutons[i].dataset.view === vue));
   }
   window.scrollTo(0, 0);
 }
@@ -776,20 +777,6 @@ function ouvrirResto(cle) {
 /* ---------- 14. Les événements ---------- */
 document.addEventListener('click', function (e) {
   const cible = e.target;
-
-  // Barre de présentation
-  const vue = cible.closest('[data-view]');
-  if (vue) { changerVue(vue.dataset.view); return; }
-  const mode = cible.closest('[data-mode]');
-  if (mode) {
-    const wire = mode.dataset.mode === 'wire';
-    document.body.classList.toggle('wire', wire);
-    const modes = document.querySelectorAll('[data-mode]');
-    for (let i = 0; i < modes.length; i++) {
-      modes[i].setAttribute('aria-pressed', String(modes[i] === mode));
-    }
-    return;
-  }
 
   // Boutons « Commander »
   if (cible.closest('[data-goto="order"]')) { changerVue('order'); allerA('restos'); return; }
@@ -827,20 +814,6 @@ document.addEventListener('click', function (e) {
   const recup = cible.closest('[data-recupere]');
   if (recup) { etat.commande.groupes[Number(recup.dataset.recupere)].recupere = true; afficherSuivi(); return; }
   if (cible.closest('#nouvelle')) { clearInterval(minuteur); etat.commande = null; allerA('restos'); return; }
-
-  // Vote L'Escale
-  const vote = cible.closest('#voteList button');
-  if (vote) {
-    const votes = document.querySelectorAll('#voteList button');
-    for (let i = 0; i < votes.length; i++) {
-      votes[i].setAttribute('aria-pressed', 'false');
-      votes[i].textContent = 'Voter';
-    }
-    vote.setAttribute('aria-pressed', 'true');
-    vote.textContent = '✓ A voté';
-    toast('Merci ! Résultat le 24 avril.');
-    return;
-  }
 });
 
 // Le badge nutrition et les allergènes suivent la version choisie
@@ -866,6 +839,7 @@ document.getElementById('readyBtn').addEventListener('click', function () {
 document.getElementById('menuBtn').addEventListener('click', function () {
   const nav = document.getElementById('nav');
   const ouvert = nav.classList.toggle('open');
+  document.body.classList.toggle('menu-ouvert', ouvert);
   this.setAttribute('aria-expanded', String(ouvert));
 });
 
@@ -896,7 +870,6 @@ document.getElementById('cart').addEventListener('input', function (e) {
 document.getElementById('cart').addEventListener('change', function (e) {
   if (e.target.id === 'retraitHeure') { etat.retraitHeure = e.target.value; }
 });
-afficherEnseignes();
 afficherRestos();
 chargerMenu();
 majPanier(false);

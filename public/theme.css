@@ -1,0 +1,187 @@
+/* =========================================================
+   L'AVENUE · socle commun à toutes les pages
+   Couleurs et polices des 6 chartes, boutons, champs, animations.
+   Règle de la charte : jamais de texte rose sur blanc (2,8:1).
+   Sur le rose, le texte est en bleu nuit.
+   ========================================================= */
+
+:root {
+  /* L'Avenue */
+  --nuit: #1F2937;
+  --nuit-2: #2B3647;
+  --rose: #F16FAA;
+  --rose-pale: #FFE1EE;
+  --blanc: #FFFFFF;
+  --gris: #5B6472;          /* texte secondaire sur blanc : 6,2:1 */
+  --ligne: rgba(31, 41, 55, .14);
+  --fizz: #B6E03C;
+
+  /* Polices */
+  --titre: 'Archivo', system-ui, sans-serif;     /* en 900, largeur 125 %, capitales */
+  --texte: 'Archivo', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Courbes de mouvement */
+  --sortie: cubic-bezier(.22, .8, .3, 1);
+  --rideau: cubic-bezier(.65, 0, .35, 1);
+  --ressort: cubic-bezier(.34, 1.56, .64, 1);
+
+  --rayon: 22px;
+}
+
+/* ---------- Les 5 stands : chaque classe .t-xxx pose les couleurs de sa charte ---------- */
+/* --fond : fond ; --encre : texte ; --accent : couleur forte ; --btn / --btn-txt : boutons (AA vérifié) */
+.t-avenue  { --fond: #FFFFFF; --encre: #1F2937; --accent: #F16FAA; --doux: #FFE1EE; --btn: #1F2937; --btn-txt: #FFFFFF; --police: 'Archivo', sans-serif; }
+.t-yoru    { --fond: #EAE2D3; --encre: #171615; --accent: #7A5AB8; --doux: #DCD1BE; --btn: #7A5AB8; --btn-txt: #FFFFFF; --police: 'Unbounded', sans-serif; --police-accent: 'Courier Prime', monospace; }
+.t-braises { --fond: #2A2523; --encre: #F7E9D8; --accent: #E5462F; --doux: #3A3330; --btn: #BF3220; --btn-txt: #FFFFFF; --police: 'Big Shoulders Display', sans-serif; --police-accent: 'IBM Plex Mono', monospace; }
+.t-escale  { --fond: #0F5A66; --encre: #F2ECDF; --accent: #E2B13C; --doux: #0B4B55; --btn: #E2B13C; --btn-txt: #0B3B43; --police: 'Instrument Serif', serif; --police-accent: 'Space Mono', monospace; }
+.t-spot    { --fond: #1A365D; --encre: #FFFFFF; --accent: #63C4F5; --doux: #22436F; --btn: #63C4F5; --btn-txt: #1A365D; --police: 'Outfit', sans-serif; --police-accent: 'DM Mono', monospace; }
+.t-fika    { --fond: #FFF7E8; --encre: #5A3825; --accent: #F6D365; --doux: #FBEBC4; --btn: #F6D365; --btn-txt: #5A3825; --police: 'Fraunces', serif; --police-accent: 'Caveat', cursive; }
+
+/* Le nom d'un stand écrit dans la police de sa charte */
+.nom-stand { font-family: var(--police); font-weight: 900; line-height: .95; }
+.t-escale .nom-stand { font-style: italic; font-weight: 400; }
+.t-fika .nom-stand { font-variation-settings: 'SOFT' 100, 'opsz' 144; }
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 90px; }
+body {
+  margin: 0;
+  font-family: var(--texte);
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--nuit);
+  background: var(--blanc);
+  -webkit-font-smoothing: antialiased;
+}
+img, svg { display: block; max-width: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; border-radius: 6px; }
+::selection { background: var(--rose); color: var(--nuit); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Les titres de la charte : Archivo 900, largeur 125 %, capitales */
+.titre-av {
+  font-family: var(--titre);
+  font-weight: 900;
+  font-stretch: 125%;
+  text-transform: uppercase;
+  line-height: .95;
+  letter-spacing: -.01em;
+  margin: 0;
+}
+.etiquette { font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: .04em; }
+
+/* ---------- Boutons ---------- */
+.bouton {
+  --b-fond: var(--nuit);
+  --b-txt: #fff;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--b-fond);
+  color: var(--b-txt);
+  font-weight: 800;
+  font-size: 16px;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform .25s var(--ressort), box-shadow .25s;
+}
+/* Survol : une vague de couleur remonte dans le bouton */
+.bouton::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--b-vague, rgba(255, 255, 255, .18));
+  border-radius: inherit;
+  transform: translateY(101%);
+  transition: transform .45s var(--rideau);
+}
+.bouton:hover::before { transform: translateY(0); }
+.bouton:hover { transform: translateY(-2px); }
+.bouton:active { transform: translateY(1px) scale(.98); }
+.bouton:disabled { opacity: .55; cursor: wait; }
+.bouton-rose { --b-fond: var(--rose); --b-txt: var(--nuit); --b-vague: rgba(255, 255, 255, .35); }
+.bouton-clair { --b-fond: #fff; --b-txt: var(--nuit); --b-vague: var(--rose-pale); }
+.bouton-contour { --b-fond: transparent; --b-txt: currentColor; box-shadow: inset 0 0 0 2px currentColor; --b-vague: rgba(127, 127, 127, .14); }
+.bouton-stand { --b-fond: var(--btn); --b-txt: var(--btn-txt); }
+.bouton-plein { width: 100%; }
+.bouton-petit { min-height: 40px; padding: 0 16px; font-size: 14px; }
+.bouton svg { width: 20px; height: 20px; flex: none; }
+
+/* ---------- Champs de formulaire ---------- */
+.champ label, label.champ-label { display: block; font-weight: 700; font-size: 15px; margin: 18px 0 8px; }
+.champ input, .champ select, input.saisie, select.saisie {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 2px solid var(--ligne);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 17px;
+  transition: border-color .2s, box-shadow .2s;
+}
+.champ input:focus, .champ select:focus, input.saisie:focus, select.saisie:focus {
+  outline: none;
+  border-color: var(--nuit);
+  box-shadow: 0 0 0 4px var(--rose-pale);
+}
+.champ input[aria-invalid="true"] { border-color: #C0362C; }
+
+/* ---------- Pictos des régimes : viande ■, veggie ○, vegan △ ---------- */
+.pi { display: inline-block; width: 12px; height: 12px; flex: none; vertical-align: -1px; }
+.pi-viande { background: currentColor; }
+.pi-veggie { border: 2px solid currentColor; border-radius: 50%; }
+svg.pi { width: 13px; height: 12px; }
+
+/* ---------- Apparition au défilement (activée par JavaScript) ---------- */
+.js .apparait { opacity: 0; transform: translateY(36px); transition: opacity .9s var(--sortie), transform .9s var(--sortie); transition-delay: var(--delai, 0s); }
+.js .apparait.vu { opacity: 1; transform: none; }
+
+/* Animations qui servent partout */
+.rebond { animation: rebond .5s var(--ressort); }
+@keyframes rebond { 40% { transform: scale(1.35); } }
+.secoue { animation: secoue .35s; }
+@keyframes secoue { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+
+/* Message flottant (toast) */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 14px 20px 14px 14px;
+  border-radius: 999px;
+  background: var(--nuit);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 18px 40px rgba(31, 41, 55, .28);
+  transform: translateX(-50%);
+  animation: toast-entre .5s var(--ressort);
+}
+.toast .ok { width: 28px; height: 28px; border-radius: 50%; background: var(--rose); color: var(--nuit); display: grid; place-items: center; flex: none; }
+@keyframes toast-entre { from { opacity: 0; transform: translate(-50%, 30px) scale(.9); } }
+
+/* ---------- Mouvement réduit : on coupe les animations ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .js .apparait { opacity: 1; transform: none; }
+}

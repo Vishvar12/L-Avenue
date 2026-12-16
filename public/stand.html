@@ -6,42 +6,61 @@
   <!-- Page interne des stands : on demande aux moteurs de recherche de ne pas l'indexer -->
   <meta name="robots" content="noindex">
   <title>L'Avenue · Tablette du stand</title>
+  <link rel="icon" href="kit/00-LAvenue/lavenue-logo-rose.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=Unbounded:wght@700;900&family=Big+Shoulders+Display:wght@900&family=Instrument+Serif:ital@0;1&family=Outfit:wght@900&family=Fraunces:opsz,wght,SOFT@9..144,900,100&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="stand.css">
 </head>
 <body>
 
   <!-- Barre du haut : le nom du stand connecté (jamais le jeton) -->
   <header class="barre">
-    <p class="barre-logo">L'AVENUE <span>· tablette du stand</span></p>
+    <p class="barre-logo">
+      <img src="kit/00-LAvenue/lavenue-logo-nuit.svg" alt="L'Avenue">
+      <span>Tablette du stand</span>
+    </p>
     <p class="barre-etat" id="etat-connexion">Non connecté</p>
-    <button type="button" class="btn btn-clair" id="btn-deconnexion" hidden>Se déconnecter</button>
+    <button type="button" class="bouton bouton-contour bouton-petit" id="btn-deconnexion" hidden>Se déconnecter</button>
   </header>
 
   <main>
 
     <!-- ============ ÉCRAN 1 : CONNEXION DU STAND ============ -->
     <section class="ecran-connexion" id="ecran-connexion" aria-labelledby="titre-connexion">
-      <form class="carte-connexion" id="form-connexion" novalidate>
-        <h1 class="titre" id="titre-connexion">Ouvrir la tablette</h1>
 
-        <label for="choix-stand">Stand</label>
-        <select id="choix-stand">
-          <option value="1">N°1 · Yoru</option>
-          <option value="2">N°2 · Braises</option>
-          <option value="3">N°3 · L'Escale</option>
-          <option value="4">N°4 · SPOT</option>
-          <option value="5" selected>N°5 · Fika</option>
-        </select>
+      <!-- Les 5 devantures : celle du stand choisi dans la liste se met en avant (CSS seul) -->
+      <div class="devantures" aria-hidden="true">
+        <img data-d="1" src="kit/00-LAvenue/devanture-1-yoru.svg" alt="">
+        <img data-d="2" src="kit/00-LAvenue/devanture-2-braises.svg" alt="">
+        <img data-d="3" src="kit/00-LAvenue/devanture-3-lescale.svg" alt="">
+        <img data-d="4" src="kit/00-LAvenue/devanture-4-spot.svg" alt="">
+        <img data-d="5" src="kit/00-LAvenue/devanture-5-fika.svg" alt="">
+      </div>
+
+      <form class="carte-connexion" id="form-connexion" novalidate>
+        <h1 class="titre titre-av" id="titre-connexion">Ouvrir la tablette</h1>
+
+        <div class="champ">
+          <label for="choix-stand">Stand</label>
+          <select id="choix-stand">
+            <option value="1">N°1 · Yoru</option>
+            <option value="2">N°2 · Braises</option>
+            <option value="3">N°3 · L'Escale</option>
+            <option value="4">N°4 · SPOT</option>
+            <option value="5" selected>N°5 · Fika</option>
+          </select>
+        </div>
 
         <!-- type="password" : le jeton est masqué à l'écran (le jury ou les clients ne le voient pas) -->
-        <label for="champ-jeton">Jeton du stand</label>
-        <input type="password" id="champ-jeton" autocomplete="off" spellcheck="false" required>
+        <div class="champ">
+          <label for="champ-jeton">Jeton du stand</label>
+          <input type="password" id="champ-jeton" autocomplete="off" spellcheck="false" required>
+        </div>
         <p class="aide">Le jeton est créé sur le serveur avec <code>creer-jeton.php</code>. Il n'est jamais affiché.</p>
 
-        <button type="submit" class="btn btn-rose">Ouvrir la tablette</button>
+        <button type="submit" class="bouton bouton-plein">Ouvrir la tablette</button>
         <p class="message-erreur" id="message-connexion" role="alert"></p>
       </form>
     </section>
@@ -49,23 +68,23 @@
     <!-- ============ ÉCRAN 2 : LES TICKETS DU STAND ============ -->
     <section class="ecran-tickets" id="ecran-tickets" hidden aria-labelledby="titre-stand">
       <div class="entete-tickets">
-        <h1 class="titre" id="titre-stand">Stand</h1>
+        <h1 class="titre nom-stand" id="titre-stand">Stand</h1>
         <p class="info-maj" id="info-maj">Chargement…</p>
       </div>
       <p class="bandeau-erreur" id="bandeau-erreur" role="alert" hidden></p>
 
       <!-- 3 colonnes, une par statut : reçue → en préparation → prête -->
       <div class="colonnes">
-        <section class="colonne" aria-labelledby="titre-recue">
-          <h2 id="titre-recue">Reçues <span class="compteur" id="nb-recue">0</span></h2>
+        <section class="colonne colonne-recue" aria-labelledby="titre-recue">
+          <h2 id="titre-recue"><i aria-hidden="true"></i>Reçues <span class="compteur" id="nb-recue">0</span></h2>
           <div class="liste" id="col-recue"></div>
         </section>
-        <section class="colonne" aria-labelledby="titre-en_preparation">
-          <h2 id="titre-en_preparation">En préparation <span class="compteur" id="nb-en_preparation">0</span></h2>
+        <section class="colonne colonne-prepa" aria-labelledby="titre-en_preparation">
+          <h2 id="titre-en_preparation"><i aria-hidden="true"></i>En préparation <span class="compteur" id="nb-en_preparation">0</span></h2>
           <div class="liste" id="col-en_preparation"></div>
         </section>
-        <section class="colonne" aria-labelledby="titre-prete">
-          <h2 id="titre-prete">Prêtes <span class="compteur" id="nb-prete">0</span></h2>
+        <section class="colonne colonne-prete" aria-labelledby="titre-prete">
+          <h2 id="titre-prete"><i aria-hidden="true"></i>Prêtes <span class="compteur" id="nb-prete">0</span></h2>
           <div class="liste" id="col-prete"></div>
         </section>
       </div>
@@ -82,7 +101,7 @@
   </main>
 
   <!-- Zone lue par les lecteurs d'écran (nouveau ticket, erreur…) -->
-  <p class="lecteur-ecran" id="live" aria-live="polite"></p>
+  <p class="lecteur-ecran sr-only" id="live" aria-live="polite"></p>
 
   <script src="stand.js"></script>
 </body>

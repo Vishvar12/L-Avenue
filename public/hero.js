@@ -59,12 +59,13 @@ function p(cle, x, y, w, r, tint, calque, miroir) {
 
 // bg : fond ; mot : couleur du grand mot ; ui : couleur des textes (contraste AA vérifié)
 // logo : version du logo L'Avenue dans la barre ('nuit' ou 'blanc')
-// cle : stand ouvert par le bouton du bas ('' = L'Avenue, ouvre la commande)
+// cle : stand vers lequel mène le bouton ('' = L'Avenue : le bouton ouvre la commande)
+// ctaTxt : couleur du texte du bouton (le fond du bouton est la couleur ui)
 const DIAPOS = [
   {
     cle: '', onglet: 'L\'Avenue', mot: 'L\'AVENUE', police: 'avenue',
     bg: '#F16FAA', couleurMot: '#1F2937', ui: '#1F2937', puce: '#F16FAA', logo: 'nuit',
-    cta: 'Commander', devanture: 'devAvenue',
+    cta: 'Commander', ctaTxt: '#F16FAA', devanture: 'devAvenue',
     pieces: [
       p('devYoru',    380, 160, 112, -8, '', 'fruit'),
       p('devBraises', 962, 214, 118, 10, '', 'fruit'),
@@ -78,7 +79,7 @@ const DIAPOS = [
   {
     cle: 'yoru', onglet: 'Yoru', mot: 'YORU', police: 'yoru',
     bg: '#7A5AB8', couleurMot: '#EAE2D3', ui: '#FFFFFF', puce: '#7A5AB8', logo: 'blanc',
-    cta: 'Voir la carte', devanture: 'devYoru',
+    cta: 'Voir la carte', ctaTxt: '#7A5AB8', devanture: 'devYoru',
     pieces: [
       p('feuille',  392, 176, 100, 0, '#171615', 'fruit'),
       p('lune',     972, 226, 104, -12, '#EAE2D3', 'fruit'),
@@ -92,7 +93,7 @@ const DIAPOS = [
   {
     cle: 'braises', onglet: 'Braises', mot: 'BRAISES', police: 'braises',
     bg: '#E5462F', couleurMot: '#F7E9D8', ui: '#FFFFFF', puce: '#E5462F', logo: 'blanc',
-    cta: 'Voir la carte', devanture: 'devBraises',
+    cta: 'Voir la carte', ctaTxt: '#BF3220', devanture: 'devBraises',
     pieces: [
       p('tamponFeu', 380, 170, 120, -10, '#2A2523', 'fruit'),
       p('flamme',    975, 222, 92, 8, '#F7E9D8', 'fruit'),
@@ -106,7 +107,7 @@ const DIAPOS = [
   {
     cle: 'escale', onglet: 'L\'Escale', mot: 'L\'Escale', police: 'escale',
     bg: '#0F5A66', couleurMot: '#F2ECDF', ui: '#F2ECDF', puce: '#0F5A66', logo: 'blanc',
-    cta: 'Voir la carte', devanture: 'devEscale',
+    cta: 'Voir la carte', ctaTxt: '#0F5A66', devanture: 'devEscale',
     pieces: [
       p('soleil',  388, 170, 104, 0, '', 'fruit'),
       p('avion',   958, 228, 150, -14, '#E2B13C', 'fruit'),
@@ -120,7 +121,7 @@ const DIAPOS = [
   {
     cle: 'spot', onglet: 'Spot', mot: 'SPOT', police: 'spot',
     bg: '#63C4F5', couleurMot: '#FFFFFF', ui: '#1A365D', puce: '#63C4F5', logo: 'nuit',
-    cta: 'Voir la carte', devanture: 'devSpot',
+    cta: 'Voir la carte', ctaTxt: '#63C4F5', devanture: 'devSpot',
     pieces: [
       p('shaker',   410, 160, 64, -10, '', 'fruit'),
       p('haltere',  962, 236, 140, 12, '', 'fruit'),
@@ -134,7 +135,7 @@ const DIAPOS = [
   {
     cle: 'fika', onglet: 'Fika', mot: 'fika', police: 'fika',
     bg: '#F6D365', couleurMot: '#FFF7E8', ui: '#5A3825', puce: '#F6D365', logo: 'nuit',
-    cta: 'Voir la carte', devanture: 'devFika',
+    cta: 'Voir la carte', ctaTxt: '#F6D365', devanture: 'devFika',
     pieces: [
       p('etoile',   400, 180, 72, 0, '', 'fruit'),
       p('bulle',    972, 226, 118, 10, '', 'fruit'),
@@ -165,7 +166,7 @@ const PROFONDEUR = { word: 0.40, shadow: 0.30, bottle: 0.15, infos: 0.35, fruit:
 const COUVRE_T = [0, 0.031, 0.134, 0.206, 0.278, 0.34, 0.412, 0.485, 0.546, 0.583, 0.62, 0.69, 0.79, 0.85, 0.93, 1];
 const COUVRE_C = [0, 0.006, 0.012, 0.023, 0.047, 0.07, 0.105, 0.158, 0.246, 0.55, 0.825, 0.9, 0.94, 0.956, 0.975, 1];
 const DUREE = 970;          // durée du recouvrement (ms)
-const AUTO = 2600;          // défilement automatique (ms)
+const AUTO = 4200;          // défilement automatique (ms) : le temps de lire les infos
 const PAUSE = 6000;         // pause du défilement après une action de l'utilisateur (ms)
 
 /* ---------- 2. L'état du slider ---------- */
@@ -173,7 +174,7 @@ const hero = document.getElementById('accueil');
 const scene = {
   actuelle: 0,
   enCours: false,         // vrai pendant une transition : les clics sont ignorés
-  derniereAction: 0,      // heure de la dernière action de l'utilisateur
+  prochain: Date.now() + 60000, // heure du prochain passage automatique (fixée au démarrage)
   u: 1,                   // taille d'une unité du cadre, en pixels
   mobile: false,
   diapos: [],             // les éléments <section> des diapos
@@ -224,10 +225,19 @@ function construireDiapos() {
 
     // Calque 3 : la devanture du stand
     const dev = piece(K[d.devanture][0], K[d.devanture][1], DEVANTURE.x, DEVANTURE.y, DEVANTURE.w, 0, '', 'bottle', false);
-    html += '<div class="av-layer av-bottle" data-calque="bottle">' + htmlPiece(dev, '') + '</div>';
+    html += '<div class="av-layer av-bottle" data-calque="bottle"><div class="av-souris" style="--prof:6">' + htmlPiece(dev, '') + '</div></div>';
 
-    // Calque 4 : les infos de l'API (remplies plus tard)
-    html += '<div class="av-layer" data-calque="infos"><div class="av-infos" style="color:' + d.ui + '"></div></div>';
+    // Calque 4 : les infos de l'API (remplies plus tard) et le bouton de la diapo
+    let fleche = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+    if (d.cle === '') {
+      fleche = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    }
+    let label = d.cta + ' de ' + d.onglet;
+    if (d.cle === '') { label = 'Commander à ma table'; }
+    html += '<div class="av-layer" data-calque="infos"><div class="av-infos" style="color:' + d.ui + '">' +
+      '<span class="av-live" style="display:contents"></span>' +
+      '<button type="button" class="av-cta" data-cta="' + i + '" aria-label="' + label + '" style="--cta-fond:' + d.ui + ';--cta-txt:' + d.ctaTxt + '">' + d.cta + fleche + '</button>' +
+      '</div></div>';
 
     // Calques 5 et 6 : les pictos nets, puis les grands flous dans les coins
     let nets = '';
@@ -239,8 +249,8 @@ function construireDiapos() {
         nets += htmlPiece(d.pieces[j], '');
       }
     }
-    html += '<div class="av-layer" data-calque="fruit">' + nets + '</div>';
-    html += '<div class="av-layer av-corner" data-calque="corner">' + flous + '</div>';
+    html += '<div class="av-layer" data-calque="fruit"><div class="av-souris" style="--prof:22">' + nets + '</div></div>';
+    html += '<div class="av-layer av-corner" data-calque="corner"><div class="av-souris" style="--prof:40">' + flous + '</div></div>';
     html += '</div></section>';
   }
   stage.innerHTML = html;
@@ -357,7 +367,9 @@ function appliquerCouleurs(i) {
   const d = DIAPOS[i];
   hero.style.backgroundColor = d.bg;
   hero.style.setProperty('--ui', d.ui);
-  hero.style.setProperty('--chip', d.puce);
+  // La barre du haut (dans site.js / style.css) prend les mêmes couleurs que la diapo
+  document.documentElement.style.setProperty('--hero-ui', d.ui);
+  document.documentElement.style.setProperty('--hero-bg', d.bg);
   // Deux logos superposés : on montre celui qui se lit sur ce fond
   if (d.logo === 'nuit') {
     document.getElementById('avLogoNuit').style.opacity = '1';
@@ -366,13 +378,8 @@ function appliquerCouleurs(i) {
     document.getElementById('avLogoNuit').style.opacity = '0';
     document.getElementById('avLogoBlanc').style.opacity = '1';
   }
-  const cta = document.getElementById('avCta');
-  cta.textContent = d.cta;
-  if (d.cle) {
-    cta.setAttribute('aria-label', d.cta + ' de ' + d.onglet);
-  } else {
-    cta.setAttribute('aria-label', 'Commander à ma table');
-  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) { meta.setAttribute('content', d.bg); }
 }
 
 /* ---------- 6. La transition entre deux diapos ---------- */
@@ -416,6 +423,7 @@ function allerDiapo(cible, sens) {
   const avant = scene.diapos[scene.actuelle];
   const apres = scene.diapos[cible];
   scene.actuelle = cible;
+  scene.prochain = Date.now() + AUTO;
   placerSoulignement(true);
   appliquerCouleurs(cible);
 
@@ -477,8 +485,9 @@ function precedente() {
   if (i < 0) { i = DIAPOS.length - 1; }
   allerDiapo(i, -1);
 }
+// Après une action de l'utilisateur, le défilement automatique attend 6 s
 function actionUtilisateur() {
-  scene.derniereAction = Date.now();
+  scene.prochain = Date.now() + PAUSE;
 }
 
 /* ---------- 7. Entrée de la page ---------- */
@@ -486,6 +495,7 @@ function entree() {
   const premiere = scene.diapos[0];
   premiere.classList.add('is-current');
   appliquerCouleurs(0);
+  scene.prochain = Date.now() + AUTO;
   mettreAEchelle();
   if (mouvementReduit) {
     hero.classList.remove('is-loading');
@@ -527,7 +537,7 @@ function pastille(texte, direct) {
 
 function afficherInfos() {
   for (let i = 0; i < DIAPOS.length; i++) {
-    const zone = scene.diapos[i].querySelector('.av-infos');
+    const zone = scene.diapos[i].querySelector('.av-live');
     let cle = DIAPOS[i].cle;
     if (cle === '') { cle = 'avenue'; }
     const info = scene.infos[cle];
@@ -571,17 +581,6 @@ function chargerInfos() {
   });
 }
 
-/* ---------- 9. Panier : le compteur de la barre du haut ---------- */
-function majCompteur() {
-  let n = 0;
-  for (let i = 0; i < etat.panier.length; i++) {
-    n += etat.panier[i].qte;
-  }
-  const el = document.getElementById('avCount');
-  el.textContent = n;
-  el.hidden = n === 0;
-}
-
 /* ---------- 10. Les événements ---------- */
 hero.addEventListener('click', function (e) {
   const onglet = e.target.closest('[data-diapo]');
@@ -594,16 +593,27 @@ hero.addEventListener('click', function (e) {
   }
   if (e.target.closest('#avNext')) { actionUtilisateur(); suivante(); return; }
   if (e.target.closest('#avPrev')) { actionUtilisateur(); precedente(); return; }
-  if (e.target.closest('#avCart')) { changerVue('order'); allerA('cart'); return; }
-  if (e.target.closest('#avCta')) {
-    const cle = DIAPOS[scene.actuelle].cle;
-    if (cle) {
-      ouvrirResto(cle);
-    } else {
+  // Le bouton de la diapo : L'Avenue ouvre la commande, un stand fait descendre jusqu'à sa carte
+  const cta = e.target.closest('[data-cta]');
+  if (cta) {
+    const cle = DIAPOS[Number(cta.dataset.cta)].cle;
+    if (cle === '') {
       changerVue('order');
       allerA('restos');
+    } else {
+      const section = document.getElementById('stand-' + cle);
+      if (section) { section.scrollIntoView({ behavior: 'smooth' }); }
     }
   }
+});
+
+// Effet de profondeur : les calques suivent un peu la souris (--mx et --my vont de -1 à 1)
+hero.addEventListener('pointermove', function (e) {
+  if (mouvementReduit || e.pointerType !== 'mouse') { return; }
+  const mx = (e.clientX / hero.clientWidth - 0.5) * 2;
+  const my = (e.clientY / hero.clientHeight - 0.5) * 2;
+  hero.style.setProperty('--mx', mx.toFixed(3));
+  hero.style.setProperty('--my', my.toFixed(3));
 });
 
 // Clavier : flèches gauche / droite quand l'accueil est visible
@@ -631,22 +641,29 @@ window.addEventListener('pointerup', function (e) {
   }
 });
 
-// Défilement automatique : seulement si l'accueil est visible et que personne n'y touche
+// Défilement automatique : seulement si l'accueil est visible et que personne n'y touche.
+// La petite barre du bas se remplit pendant l'attente.
+const barreAuto = document.getElementById('avProgress');
 setInterval(function () {
-  if (document.hidden || hero.offsetParent === null) { return; }
-  if (window.scrollY > hero.clientHeight / 2) { return; }
-  if (Date.now() - scene.derniereAction < PAUSE) { return; }
-  suivante();
-}, AUTO);
+  const maintenant = Date.now();
+  if (document.hidden || hero.offsetParent === null || window.scrollY > hero.clientHeight / 2) {
+    scene.prochain = maintenant + AUTO;
+    return;
+  }
+  let reste = (scene.prochain - maintenant) / AUTO;
+  if (reste > 1) { reste = 1; }
+  if (reste < 0) { reste = 0; }
+  barreAuto.style.transform = 'scaleX(' + (1 - reste).toFixed(3) + ')';
+  if (maintenant >= scene.prochain && !scene.enCours) {
+    suivante();
+  }
+}, 50);
 
 window.addEventListener('resize', mettreAEchelle);
-document.addEventListener('click', function () { setTimeout(majCompteur, 0); });
-document.addEventListener('change', function () { setTimeout(majCompteur, 0); });
 
 /* ---------- 11. Démarrage ---------- */
 construireDiapos();
 mettreAEchelle();
-majCompteur();
 chargerInfos();
 
 // On attend les polices (sinon les mots seraient mesurés avec une police de secours)

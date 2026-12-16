@@ -175,6 +175,7 @@ function deconnecter(message) {
   document.getElementById('ecran-connexion').hidden = false;
   document.getElementById('btn-deconnexion').hidden = true;
   document.getElementById('etat-connexion').textContent = 'Non connecté';
+  delete document.body.dataset.stand;
 
   if (typeof message === 'string') {
     document.getElementById('message-connexion').textContent = message;
@@ -191,6 +192,7 @@ function ouvrirTablette() {
   document.getElementById('ecran-tickets').hidden = false;
   document.getElementById('btn-deconnexion').hidden = false;
   document.getElementById('titre-stand').textContent = NOMS_STANDS[id];
+  document.body.dataset.stand = id;   // la tablette prend les couleurs du stand (voir stand.css)
   document.getElementById('etat-connexion').textContent = 'Connecté : ' + NOMS_STANDS[id];
   nombreRecuesAvant = -1;
 

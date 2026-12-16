@@ -1,110 +1,164 @@
 /* =========================================================
    L'AVENUE · tablette du stand
-   Charte : noir bitume, blanc, rose néon (toujours avec du texte noir)
-   Pensé pour une tablette posée sur le comptoir : gros textes, gros boutons
+   Pensé pour une tablette posée sur le comptoir : gros textes, gros boutons.
+   La page prend les couleurs du stand :
+   - à la connexion : celui choisi dans la liste (CSS :has, sans JavaScript)
+   - une fois connecté : body[data-stand] (posé par stand.js)
    ========================================================= */
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-[hidden] { display: none !important; }
+/* ---------- Couleurs par stand (mêmes valeurs que theme.css) ---------- */
+body { --fond: #FFFFFF; --encre: var(--nuit); --accent: var(--rose); --doux: var(--rose-pale); --btn: var(--nuit); --btn-txt: #fff; --police: var(--titre); }
+body:not([data-stand]):has(#choix-stand [value="1"]:checked), body[data-stand="1"] { --fond: #EAE2D3; --encre: #171615; --accent: #7A5AB8; --doux: #DCD1BE; --btn: #7A5AB8; --btn-txt: #fff; --police: 'Unbounded', var(--titre); }
+body:not([data-stand]):has(#choix-stand [value="2"]:checked), body[data-stand="2"] { --fond: #2A2523; --encre: #F7E9D8; --accent: #E5462F; --doux: #3A3330; --btn: #BF3220; --btn-txt: #fff; --police: 'Big Shoulders Display', var(--titre); }
+body:not([data-stand]):has(#choix-stand [value="3"]:checked), body[data-stand="3"] { --fond: #0F5A66; --encre: #F2ECDF; --accent: #E2B13C; --doux: #0B4B55; --btn: #E2B13C; --btn-txt: #0B3B43; --police: 'Instrument Serif', serif; }
+body:not([data-stand]):has(#choix-stand [value="4"]:checked), body[data-stand="4"] { --fond: #1A365D; --encre: #FFFFFF; --accent: #63C4F5; --doux: #22436F; --btn: #63C4F5; --btn-txt: #1A365D; --police: 'Outfit', var(--titre); }
+body:not([data-stand]):has(#choix-stand [value="5"]:checked), body[data-stand="5"] { --fond: #FFF7E8; --encre: #5A3825; --accent: #F6D365; --doux: #FBEBC4; --btn: #F6D365; --btn-txt: #5A3825; --police: 'Fraunces', serif; }
 
-:root {
-  --noir: #0E0E0E;
-  --blanc: #FFFFFF;
-  --rose: #FF6FAE;
-  --rose-pale: #FFE1EE;
-  --gris: #F2F2F2;
-  --gris-texte: #555555;
-  --vert: #1F7A3D;
-  --rouge: #C4262E;
-  --police: 'Archivo', system-ui, sans-serif;
-  --mono: 'Space Mono', ui-monospace, monospace;
-  --rayon: 14px;
-}
-
-body { font-family: var(--police); background: var(--gris); color: var(--noir); font-size: 18px; line-height: 1.4; }
-button, input, select { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--noir); outline-offset: 3px; }
-.titre { font-weight: 900; font-stretch: 125%; line-height: 1.05; }
+body { background: var(--fond); color: var(--encre); font-size: 18px; transition: background-color .7s var(--rideau), color .7s; }
 .lecteur-ecran { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-/* ---------- Boutons : au moins 56 px de haut (doigt d'un cuisinier pressé) ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 24px;
-  border: 2px solid var(--noir); border-radius: 999px; font-weight: 800; cursor: pointer; background: var(--blanc); }
-.btn:hover { transform: translateY(-1px); }
-.btn:disabled { opacity: .5; cursor: wait; transform: none; }
-.btn-rose { background: var(--rose); color: var(--noir); }
-.btn-clair { background: transparent; color: var(--blanc); border-color: var(--blanc); min-height: 44px; }
-.barre :focus-visible { outline-color: var(--rose); }
-
 /* ---------- Barre du haut ---------- */
-.barre { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 20px; background: var(--noir); color: var(--blanc); }
-.barre-logo { font-weight: 900; font-stretch: 125%; font-size: 20px; }
-.barre-logo span { font-family: var(--mono); font-size: 13px; font-weight: 400; color: var(--rose); }
-.barre-etat { margin-left: auto; font-family: var(--mono); font-size: 14px; }
+.barre {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  background: #fff;
+  color: var(--nuit);
+  box-shadow: 0 1px 0 var(--ligne);
+}
+.barre-logo { margin: 0; display: flex; align-items: center; gap: 12px; font: 500 13px var(--mono); color: var(--gris); }
+.barre-logo img { width: 50px; }
+.barre-etat { margin: 0 0 0 auto; padding: 6px 14px; border-radius: 999px; background: #F3F4F6; font: 600 13px var(--mono); }
+body[data-stand] .barre-etat { background: var(--rose); }
 
-main { padding: 20px; max-width: 1280px; margin: 0 auto; }
+/* ---------- Écran 1 : connexion ---------- */
+.ecran-connexion { min-height: calc(100vh - 74px); display: grid; align-content: center; justify-items: center; gap: 30px; padding: 30px 20px 60px; }
+.devantures { display: flex; align-items: flex-end; gap: 12px; }
+.devantures img {
+  width: 70px;
+  opacity: .45;
+  filter: grayscale(.5) drop-shadow(0 8px 10px rgba(0, 0, 0, .15));
+  transition: transform .6s var(--ressort), opacity .4s, filter .4s;
+}
+/* La devanture du stand choisi grandit et se redresse */
+body:has(#choix-stand [value="1"]:checked) [data-d="1"],
+body:has(#choix-stand [value="2"]:checked) [data-d="2"],
+body:has(#choix-stand [value="3"]:checked) [data-d="3"],
+body:has(#choix-stand [value="4"]:checked) [data-d="4"],
+body:has(#choix-stand [value="5"]:checked) [data-d="5"] {
+  opacity: 1;
+  filter: drop-shadow(0 22px 24px rgba(0, 0, 0, .3));
+  transform: translateY(-14px) scale(1.5) rotate(-4deg);
+  margin: 0 22px;
+}
+.carte-connexion {
+  width: 100%;
+  max-width: 460px;
+  padding: 30px;
+  border-radius: 30px;
+  background: #fff;
+  color: var(--nuit);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .18);
+  animation: entre .8s var(--sortie) both;
+}
+@keyframes entre { from { opacity: 0; transform: translateY(30px); } }
+.carte-connexion .titre { font-size: clamp(30px, 5vw, 42px); margin-bottom: 4px; }
+.carte-connexion .bouton { --b-fond: var(--btn); --b-txt: var(--btn-txt); margin-top: 20px; min-height: 60px; font-size: 18px; transition: background-color .7s, color .7s, transform .25s var(--ressort); }
+.aide { margin: 10px 0 0; font-size: 13px; color: var(--gris); }
+.aide code { font-family: var(--mono); background: #F3F4F6; padding: 1px 6px; border-radius: 6px; }
+.message-erreur { margin: 14px 0 0; color: #A3241A; font-weight: 700; }
+.message-erreur:empty { display: none; }
 
-/* ---------- Écran de connexion ---------- */
-.ecran-connexion { display: flex; justify-content: center; padding: 24px 0; }
-.carte-connexion { width: 100%; max-width: 460px; background: var(--blanc); border: 2px solid var(--noir); border-radius: var(--rayon);
-  padding: 28px; display: flex; flex-direction: column; gap: 10px; }
-.carte-connexion .titre { font-size: 30px; margin-bottom: 8px; }
-.carte-connexion label { font-weight: 800; margin-top: 8px; }
-.carte-connexion select, .carte-connexion input { min-height: 52px; padding: 0 14px; border: 2px solid var(--noir); border-radius: 10px; background: var(--blanc); }
-.carte-connexion .btn { margin-top: 12px; }
-.aide { font-size: 14px; color: var(--gris-texte); }
-.message-erreur { color: var(--rouge); font-weight: 700; min-height: 1.4em; }
+/* ---------- Écran 2 : les tickets ---------- */
+.ecran-tickets { padding: 24px 20px 40px; }
+.entete-tickets { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 20px; margin-bottom: 22px; }
+.entete-tickets .titre { margin: 0; font-family: var(--police); font-size: clamp(44px, 7vw, 92px); animation: entre .8s var(--sortie) both; }
+body[data-stand="3"] .entete-tickets .titre { font-style: italic; font-weight: 400; }
+.info-maj { margin: 0; display: inline-flex; align-items: center; gap: 10px; font: 500 13px var(--mono); opacity: .85; }
+/* Point « en direct » qui pulse : la tablette vérifie toutes les 5 s */
+.info-maj::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #3DDC84; box-shadow: 0 0 0 0 rgba(61, 220, 132, .6); animation: direct 1.6s infinite; }
+@keyframes direct { to { box-shadow: 0 0 0 12px rgba(61, 220, 132, 0); } }
+.bandeau-erreur { margin: 0 0 18px; padding: 14px 18px; border-radius: 16px; background: #FFE3E3; color: #8A1C12; font-weight: 700; }
 
-/* ---------- Écran des tickets ---------- */
-.entete-tickets { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-.entete-tickets .titre { font-size: 32px; }
-.info-maj { font-family: var(--mono); font-size: 13px; color: var(--gris-texte); }
-.bandeau-erreur { background: var(--rouge); color: var(--blanc); font-weight: 700; padding: 14px 18px; border-radius: var(--rayon); margin-bottom: 16px; }
+.colonnes { display: grid; gap: 16px; }
+.colonne { padding: 14px; border-radius: 26px; background: var(--doux); min-width: 0; }
+.colonne h2 { margin: 0 0 12px; padding: 4px 6px; display: flex; align-items: center; gap: 10px; font-size: 20px; }
+.colonne h2 i { width: 12px; height: 12px; border-radius: 50%; background: var(--encre); }
+.colonne-prepa h2 i { background: var(--accent); animation: direct-prepa 1.2s ease-in-out infinite alternate; }
+@keyframes direct-prepa { to { transform: scale(1.4); } }
+.colonne-prete h2 i { background: #3DDC84; }
+.compteur { margin-left: auto; min-width: 34px; height: 34px; padding: 0 10px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--encre); color: var(--fond); font: 600 15px var(--mono); }
+.liste { display: grid; gap: 12px; border-radius: 18px; }
+.vide { margin: 0; padding: 26px; border: 2px dashed color-mix(in srgb, var(--encre) 25%, transparent); border-radius: 18px; text-align: center; font: 500 14px var(--mono); opacity: .7; }
 
-/* Mobile : les colonnes les unes sous les autres ; tablette : 3 colonnes côte à côte */
-.colonnes { display: grid; grid-template-columns: 1fr; gap: 16px; }
-@media (min-width: 760px) { .colonnes { grid-template-columns: repeat(3, 1fr); } }
-
-.colonne { background: var(--blanc); border-radius: var(--rayon); padding: 14px; border: 2px solid var(--noir); }
-.colonne h2 { font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: .02em; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.compteur { display: inline-flex; min-width: 30px; height: 30px; align-items: center; justify-content: center; border-radius: 999px;
-  background: var(--noir); color: var(--blanc); font-size: 15px; padding: 0 8px; }
-.liste { display: flex; flex-direction: column; gap: 12px; border-radius: 10px; }
-.vide { color: var(--gris-texte); font-style: italic; padding: 8px 0; }
-
-/* Un nouveau ticket : la colonne « Reçues » clignote en rose */
+/* Un nouveau ticket : la colonne « Reçues » clignote en rose (deux fois) */
 .flash { animation: flash 1.2s ease-out 2; }
-@keyframes flash { 0% { background: var(--rose); } 100% { background: transparent; } }
-@media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 4px solid var(--rose); } }
+@keyframes flash { 0% { box-shadow: 0 0 0 6px var(--rose); background: color-mix(in srgb, var(--rose) 35%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; background: transparent; } }
 
-/* ---------- Un ticket ---------- */
-.ticket { border: 2px solid var(--noir); border-left-width: 10px; border-radius: 10px; padding: 14px; background: var(--blanc);
-  display: flex; flex-direction: column; gap: 8px; }
-.ticket-recue { border-left-color: var(--noir); }
-.ticket-en_preparation { border-left-color: var(--rose); }
-.ticket-prete { border-left-color: var(--vert); background: #EAF6EE; }
-.ticket-haut { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.ticket-num { font-size: 26px; font-weight: 900; font-stretch: 125%; }
-.ticket-table { font-family: var(--mono); font-weight: 700; background: var(--noir); color: var(--blanc); padding: 2px 10px; border-radius: 6px; }
-.ticket-heure { font-family: var(--mono); font-size: 13px; color: var(--gris-texte); }
-.ticket-lignes { list-style: none; display: flex; flex-direction: column; gap: 4px; }
-.ticket-lignes b { display: inline-block; min-width: 2.2em; }
-.btn-avancer { width: 100%; background: var(--rose); }
-.ticket-en_preparation .btn-avancer { background: var(--noir); color: var(--blanc); }
-.ticket-prete .btn-avancer { background: var(--blanc); }
+/* Le ticket : un vrai bon de commande en papier, bord du bas en dents de scie */
+.ticket {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 18px 18px 26px;
+  background: #fff;
+  color: var(--nuit);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, .12);
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 20px 10px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 20px 10px repeat-x;
+}
+.ticket::before { content: ''; position: absolute; left: 0; top: 0; bottom: 10px; width: 6px; background: var(--nuit); }
+.ticket-en_preparation::before { background: var(--rose); }
+.ticket-prete::before { background: #2E9E5B; }
+.ticket-prete { background: #F0FBF4; }
+.ticket-haut { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ticket-num { font-family: var(--titre); font-weight: 900; font-stretch: 125%; font-size: 30px; line-height: 1; }
+.ticket-table { padding: 4px 12px; border-radius: 999px; background: var(--nuit); color: #fff; font: 600 14px var(--mono); white-space: nowrap; }
+.ticket-emporter { background: var(--rose); color: var(--nuit); }
+.ticket-client { margin: 0; font-size: 20px; }
+.ticket-client b { padding: 0 8px; border-radius: 6px; background: var(--rose-pale); }
+.ticket-sans-compte { font: 500 13px var(--mono); color: var(--gris); }
+.ticket-heure { margin: 0; font: 500 13px var(--mono); color: var(--gris); }
+.ticket-lignes { list-style: none; margin: 4px 0; padding: 10px 0 0; display: grid; gap: 6px; border-top: 2px dashed var(--ligne); }
+.ticket-lignes b { display: inline-block; min-width: 2.4em; font-family: var(--mono); }
 
-/* ---------- Panneau « Dernière réponse de l'API » ---------- */
-.panneau-api { margin-top: 24px; background: var(--noir); color: var(--blanc); border-radius: var(--rayon); padding: 14px 18px; }
-.panneau-api summary { cursor: pointer; font-weight: 800; min-height: 32px; }
-.api-requete { font-family: var(--mono); font-size: 14px; margin: 10px 0 8px; word-break: break-all; }
+/* Le bouton qui fait avancer le ticket : au moins 56 px (doigt d'un cuisinier pressé) */
+.btn-avancer {
+  min-height: 58px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--btn);
+  color: var(--btn-txt);
+  font-weight: 800;
+  font-size: 18px;
+  transition: transform .25s var(--ressort), filter .25s;
+}
+.btn-avancer:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.btn-avancer:active { transform: scale(.97); }
+.btn-avancer:disabled { opacity: .5; cursor: wait; }
+.ticket-en_preparation .btn-avancer { background: var(--nuit); color: #fff; }
+.ticket-prete .btn-avancer { background: #fff; color: var(--nuit); box-shadow: inset 0 0 0 2px var(--nuit); }
+
+/* ---------- Panneau API (pour la démo devant le jury) ---------- */
+.panneau-api { margin: 0 20px 30px; border-radius: 22px; background: var(--nuit); color: #E5E7EB; overflow: hidden; }
+.panneau-api summary { padding: 16px 20px; cursor: pointer; font: 600 14px var(--mono); color: #fff; }
+.api-requete { margin: 0; padding: 0 20px 10px; font: 500 14px var(--mono); color: var(--rose); }
 .api-ok::after { content: '  ✓'; color: #7BE3A0; }
 .api-erreur { color: #FF9AA0; }
-.api-json { font-family: var(--mono); font-size: 13px; max-height: 260px; overflow: auto; background: #1C1C1C; padding: 12px; border-radius: 8px; white-space: pre-wrap; }
+.api-json { margin: 0; max-height: 300px; overflow: auto; padding: 0 20px 20px; font: 400 12px/1.5 var(--mono); white-space: pre-wrap; }
 
-/* ---------- Le prénom du client sur le ticket ---------- */
-.ticket-client { font-size: 20px; }
-.ticket-client b { background: var(--rose-pale); padding: 0 6px; border-radius: 4px; }
-.ticket-sans-compte { font-size: 14px; color: var(--gris-texte); font-family: var(--mono); }
-
-/* Commande à emporter : étiquette rose avec l'heure de retrait */
-.ticket-emporter { background: var(--rose); color: var(--noir); }
+@media (min-width: 860px) {
+  .colonnes { grid-template-columns: repeat(3, 1fr); align-items: start; }
+  .ecran-tickets { padding: 30px 30px 40px; }
+  .panneau-api { margin: 0 30px 30px; }
+  .devantures img { width: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flash { animation: none; outline: 4px solid var(--rose); }
+}

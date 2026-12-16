@@ -57,7 +57,8 @@ function tuile(ticket, nouveau) {
   if (nouveau) {
     classes = classes + ' nouveau';
   }
-  return '<li class="' + classes + '">' +
+  // data-stand : la tuile prend la couleur du stand (voir ecran.css)
+  return '<li class="' + classes + '" data-stand="' + Number(ticket.stand_id) + '">' +
     '<span class="tuile-numero">' + echapper(ticket.numero) + '</span>' +
     '<span class="tuile-stand">' + echapper(ticket.stand) + '</span>' +
     '</li>';

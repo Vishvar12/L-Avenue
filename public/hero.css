@@ -3,7 +3,7 @@
    Un écran = une charte : L'Avenue, puis Yoru, Braises, L'Escale, Spot, Fika.
    Tout ce qui est DANS une diapo est dessiné sur un cadre de 1440 x 900
    et mis à l'échelle avec l'unité --u (calculée en JavaScript).
-   La barre du haut et les boutons du bas utilisent l'unité --n.
+   Les onglets et les flèches du bas utilisent l'unité --n.
    ========================================================= */
 
 .av-hero {
@@ -13,7 +13,7 @@
   position: relative;
   height: 100vh;
   height: 100svh;
-  min-height: 360px;
+  min-height: 420px;
   overflow: hidden;
   background: #F16FAA;
   transition: background-color .6s;
@@ -21,7 +21,6 @@
   user-select: none;
   -webkit-user-select: none;
   font-family: 'Archivo', system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
 }
 
 /* ---------- Les diapos ---------- */
@@ -88,73 +87,76 @@
 .av-corner .av-piece { filter: blur(calc(9 * var(--u))); }
 .av-bottle .av-piece > i { animation: none; filter: drop-shadow(0 calc(18 * var(--u)) calc(24 * var(--u)) rgba(30, 20, 40, .22)); }
 
+/* La souris fait légèrement bouger les calques (effet de profondeur, en JavaScript) */
+.av-souris { position: absolute; inset: 0; transition: transform .9s cubic-bezier(.22, .8, .3, 1); }
+
 @keyframes av-bob {
   from { transform: translateY(calc(-7 * var(--u))) rotate(calc(var(--r, 0deg) - 3deg)); }
   to   { transform: translateY(calc(7 * var(--u))) rotate(calc(var(--r, 0deg) + 3deg)); }
 }
 
-/* Infos en direct depuis l'API (attente, nombre de plats, prix) */
+/* Infos en direct depuis l'API + le bouton de la diapo */
 .av-infos {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  width: min(100vw - 24px, 100%);  /* jamais plus large que l'écran (mobile) */
-  top: calc(752 * var(--u));
+  width: min(100vw - 24px, 100%);
+  top: calc(742 * var(--u));
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 0 16px;
 }
-.av-infos:empty { display: none; }
 .av-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 7px 14px;
   border-radius: 999px;
   border: 1.5px solid currentColor;
-  font: 600 max(13px, calc(16 * var(--u))) / 1.2 'Archivo', sans-serif;
+  font: 700 max(13px, calc(16 * var(--u))) / 1.2 'Archivo', sans-serif;
   white-space: nowrap;
 }
 .av-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: av-pulse 1.6s ease-in-out infinite; }
 @keyframes av-pulse { 50% { opacity: .25; } }
 
-/* ---------- Interface (logo, onglets, compte, boutons du bas) ---------- */
-.av-ui { position: absolute; inset: 0; z-index: 10; pointer-events: none; color: var(--ui); transition: color .6s; }
-.av-ui a, .av-ui button {
-  pointer-events: auto;
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  text-decoration: none;
-}
-.av-ui :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
-
-.av-head {
-  position: absolute;
-  left: calc(50 * var(--n));
-  right: calc(50 * var(--n));
-  top: calc(22 * var(--n));
-  height: calc(58 * var(--n));
-  display: flex;
+.av-cta {
+  display: inline-flex;
   align-items: center;
+  gap: 10px;
+  padding: 0 22px;
+  min-height: max(40px, calc(46 * var(--u)));
+  border: 0;
+  border-radius: 999px;
+  background: var(--cta-fond);
+  color: var(--cta-txt);
+  font: 800 max(14px, calc(17 * var(--u))) / 1 'Archivo', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s;
 }
-.av-logo { position: relative; display: block; height: calc(58 * var(--n)); width: calc(65 * var(--n)); }
-.av-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .6s; }
+.av-cta svg { width: 18px; height: 18px; transition: transform .3s; }
+.av-cta:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(0, 0, 0, .18); }
+.av-cta:hover svg { transform: translateY(3px); }
+
+/* ---------- Interface (onglets, flèches, barre de progression) ---------- */
+.av-ui { position: absolute; inset: 0; z-index: 10; pointer-events: none; color: var(--ui); transition: color .6s; }
+.av-ui button { pointer-events: auto; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.av-ui :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
 
 .av-tabs {
   position: absolute;
   left: 50%;
+  bottom: calc(40 * var(--n));
   transform: translateX(-50%);
   display: flex;
-  gap: calc(54 * var(--n));
-  font-weight: 700;
-  font-size: calc(20 * var(--n));
+  gap: calc(44 * var(--n));
+  font-weight: 800;
+  font-size: calc(19 * var(--n));
 }
-.av-tabs button { padding: calc(6 * var(--n)) 0; white-space: nowrap; }
+.av-tabs button { position: relative; padding: calc(6 * var(--n)) 0; white-space: nowrap; opacity: .75; transition: opacity .3s; }
+.av-tabs button:hover, .av-tabs button[aria-current="true"] { opacity: 1; }
 .av-line {
   position: absolute;
   left: 0;
@@ -165,54 +167,6 @@
   background: currentColor;
   transition: transform .6s cubic-bezier(.65, 0, .35, 1), width .6s cubic-bezier(.65, 0, .35, 1);
 }
-
-.av-account {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: calc(20 * var(--n));
-  font-weight: 700;
-  font-size: calc(20 * var(--n));
-}
-.av-sep { opacity: .9; }
-.av-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.4em;
-  height: 1.4em;
-  margin-left: .3em;
-  padding: 0 .35em;
-  border-radius: 999px;
-  background: var(--ui);
-  color: var(--chip, #fff);
-  font-size: .8em;
-  transition: background-color .6s, color .6s;
-}
-
-.av-cta {
-  position: absolute;
-  left: 50%;
-  bottom: calc(36 * var(--n));
-  transform: translateX(-50%);
-  padding: calc(10 * var(--n)) calc(16 * var(--n));
-  font-weight: 700;
-  font-size: calc(20 * var(--n));
-  letter-spacing: .2em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.av-cta::after {
-  content: '';
-  position: absolute;
-  left: calc(16 * var(--n));
-  right: calc(16 * var(--n));
-  bottom: calc(4 * var(--n));
-  height: 2px;
-  background: currentColor;
-  transform: scaleX(0);
-  transition: transform .35s cubic-bezier(.65, 0, .35, 1);
-}
-.av-cta:hover::after, .av-cta:focus-visible::after { transform: scaleX(1); }
 
 .av-arrow {
   position: absolute;
@@ -228,15 +182,19 @@
 .av-prev:hover svg { transform: translateX(-4px); }
 .av-next:hover svg { transform: translateX(4px); }
 
-/* Indice de défilement : la suite de la page est en dessous */
-.av-scroll {
+/* Petite barre qui se remplit avant le passage automatique à la diapo suivante */
+.av-progress {
   position: absolute;
-  right: calc(110 * var(--n));
-  bottom: calc(42 * var(--n));
-  font-weight: 600;
-  font-size: calc(15 * var(--n));
-  opacity: .85;
+  left: 50%;
+  bottom: calc(18 * var(--n));
+  width: calc(120 * var(--n));
+  height: 2px;
+  transform: translateX(-50%);
+  background: rgba(127, 127, 127, .35);
+  border-radius: 2px;
+  overflow: hidden;
 }
+.av-progress span { display: block; height: 100%; width: 100%; background: currentColor; transform-origin: left; transform: scaleX(0); }
 
 /* Entrée de la page : l'interface monte et apparaît */
 .av-hero.is-loading .av-rise { opacity: 0; translate: 0 14px; }
@@ -245,25 +203,21 @@
 /* ---------- Tablette et mobile ---------- */
 @media (max-width: 820px), (orientation: portrait) {
   .av-hero { --n: 1px; }
-  .av-head { left: 20px; right: 20px; top: 14px; height: 44px; }
-  .av-logo { height: 44px; width: 50px; }
-  .av-account { font-size: 15px; gap: 10px; }
   .av-tabs {
-    top: 56px;
-    gap: 18px;
+    bottom: 64px;
+    gap: 16px;
     font-size: 15px;
-    max-width: calc(100vw - 32px);
+    max-width: calc(100vw - 24px);
   }
-  .av-cta { font-size: 15px; bottom: 22px; letter-spacing: .14em; }
-  .av-arrow { width: 48px; height: 48px; bottom: 12px; }
+  .av-arrow { width: 48px; height: 48px; bottom: 10px; }
   .av-arrow svg { width: 24px; height: 24px; }
   .av-prev { left: 8px; }
   .av-next { right: 8px; }
-  .av-scroll { display: none; }
+  .av-progress { bottom: 33px; width: 90px; }
   .av-infos { gap: 6px; }
   .av-pill { padding: 5px 10px; gap: 6px; }
 }
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .av-tabs { gap: 12px; font-size: 14px; }
 }
 
@@ -271,5 +225,8 @@
 @media (prefers-reduced-motion: reduce) {
   .av-piece > i { animation: none; }
   .av-dot { animation: none; }
-  .av-line, .av-hero, .av-ui, .av-logo img, .av-rise { transition: none; }
+  .av-line, .av-hero, .av-ui, .av-rise { transition: none; }
 }
+
+/* Profondeur à la souris : chaque calque bouge plus ou moins (--prof) */
+.av-souris { transform: translate(calc(var(--mx, 0) * var(--prof, 0) * var(--u)), calc(var(--my, 0) * var(--prof, 0) * var(--u))); }

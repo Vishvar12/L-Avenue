@@ -1,68 +1,108 @@
 /* =========================================================
-   L'AVENUE · grand écran de la salle
-   Une télé accrochée au-dessus des stands : lisible à 10 mètres.
-   Charte : noir bitume, blanc, rose néon (toujours avec du texte noir)
+   L'AVENUE · écran de la salle (une télé, lue de loin)
+   Deux colonnes : « En préparation » (bleu nuit) et « C'est prêt ! » (rose).
+   Chaque numéro porte la couleur de son stand (data-stand posé par ecran.js).
    ========================================================= */
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-
-:root {
-  --noir: #0E0E0E;
-  --noir-clair: #1E1E1E;
-  --blanc: #FFFFFF;
-  --rose: #FF6FAE;
-  --gris-texte: #BDBDBD;
-  --police: 'Archivo', system-ui, sans-serif;
-  --mono: 'Space Mono', ui-monospace, monospace;
-}
-
-/* La page occupe tout l'écran, sans barre de défilement */
 html, body { height: 100%; }
-body { display: flex; flex-direction: column; font-family: var(--police); background: var(--noir); color: var(--blanc); overflow: hidden; }
+body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--nuit);
+  color: #fff;
+  overflow: hidden;
+}
 
 /* ---------- Barre du haut ---------- */
-.barre { display: flex; justify-content: space-between; align-items: center; padding: 2vh 3vw; }
-.logo { font-weight: 900; font-stretch: 125%; font-size: 3.2vh; letter-spacing: .02em; }
-.logo span { font-family: var(--mono); font-weight: 400; font-stretch: 100%; color: var(--rose); font-size: 2.2vh; }
-.horloge { font-family: var(--mono); font-weight: 700; font-size: 4vh; }
+.barre { display: flex; justify-content: space-between; align-items: center; padding: 2.2vh 3vw; }
+.logo { margin: 0; display: flex; align-items: center; gap: 1.4vw; font: 500 clamp(13px, 1.2vw, 20px) var(--mono); color: rgba(255, 255, 255, .7); }
+.logo img { height: clamp(44px, 7vh, 84px); }
+.horloge { margin: 0; font-family: var(--titre); font-weight: 900; font-stretch: 125%; font-size: clamp(30px, 5vh, 64px); font-variant-numeric: tabular-nums; }
 
 /* ---------- Les deux colonnes ---------- */
-.colonnes { flex: 1; display: grid; grid-template-columns: 1fr 1.4fr; gap: 2vw; padding: 0 3vw; min-height: 0; }
-.colonne { border-radius: 2vh; padding: 3vh 2vw; overflow: hidden; }
-.colonne-prepa { background: var(--noir-clair); border: 3px solid #333; }
-.colonne-pretes { background: var(--rose); color: var(--noir); }
-.titre-colonne { font-weight: 900; font-stretch: 125%; font-size: 5vh; text-transform: uppercase; margin-bottom: 3vh; }
-
-/* ---------- Les tuiles (un numéro + un stand) ---------- */
-.tuiles { list-style: none; display: grid; gap: 1.6vh 1.2vw; align-content: start; }
-.colonne-prepa .tuiles { grid-template-columns: repeat(auto-fill, minmax(11vw, 1fr)); }
-.colonne-pretes .tuiles { grid-template-columns: repeat(auto-fill, minmax(14vw, 1fr)); }
-
-.tuile { border-radius: 1.4vh; padding: 1.4vh 1vw; text-align: center; }
-.tuile-numero { display: block; font-weight: 900; font-stretch: 125%; line-height: 1; }
-.tuile-stand { display: block; font-family: var(--mono); font-weight: 700; text-transform: uppercase; margin-top: .8vh; }
-
-.colonne-prepa .tuile { border: 2px solid #444; color: var(--gris-texte); }
-.colonne-prepa .tuile-numero { font-size: 6vh; }
-.colonne-prepa .tuile-stand { font-size: 1.8vh; }
-
-.colonne-pretes .tuile { background: var(--blanc); border: 3px solid var(--noir); }
-.colonne-pretes .tuile-numero { font-size: 10vh; }
-.colonne-pretes .tuile-stand { font-size: 2.4vh; }
-
-/* Un numéro qui vient de passer à « prêt » : il clignote 3 fois pour attirer l'œil */
-.tuile.nouveau { animation: clignote 0.8s ease-in-out 3; }
-@keyframes clignote {
-  50% { background: var(--noir); color: var(--blanc); }
+.colonnes { display: grid; grid-template-columns: 1fr 1.25fr; gap: 1.6vw; padding: 0 3vw; min-height: 0; }
+.colonne { min-height: 0; padding: 3vh 2vw; border-radius: 36px; overflow: hidden; }
+.colonne-prepa { background: var(--nuit-2); }
+.colonne-pretes { position: relative; background: var(--rose); color: var(--nuit); }
+/* Un reflet lent traverse la colonne « prêt » pour attirer l'œil */
+.colonne-pretes::before {
+  content: '';
+  position: absolute;
+  inset: -50% auto -50% -40%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .28), transparent);
+  transform: rotate(12deg);
+  animation: reflet 6s ease-in-out infinite;
+  pointer-events: none;
 }
-/* Les personnes sensibles aux animations (réglage du système) : pas de clignotement */
+@keyframes reflet { 0%, 60% { left: -40%; } 100% { left: 130%; } }
+
+.titre-colonne {
+  margin: 0 0 3vh;
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  font-family: var(--titre);
+  font-weight: 900;
+  font-stretch: 125%;
+  text-transform: uppercase;
+  font-size: clamp(26px, 5.4vh, 66px);
+  line-height: 1;
+}
+.colonne-pretes .titre-colonne { font-size: clamp(34px, 8vh, 104px); }
+/* Un point rose qui sautille : « ça cuit » */
+.titre-colonne i { --t: clamp(10px, 1.6vh, 18px); }
+.colonne-prepa .titre-colonne i { width: var(--t); height: var(--t); border-radius: 50%; background: var(--rose); animation: cuit 1s ease-in-out infinite alternate; }
+
+@keyframes cuit { to { transform: translateY(-8px); opacity: .5; } }
+
+.tuiles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 1.4vh 1vw; }
+
+/* Une tuile : le gros numéro et le nom du stand, aux couleurs du stand */
+.tuile {
+  --t-fond: #fff;
+  --t-encre: var(--nuit);
+  display: grid;
+  justify-items: center;
+  min-width: clamp(110px, 10vw, 190px);
+  padding: 1.4vh 1.2vw 1.2vh;
+  border-radius: 22px;
+  background: var(--t-fond);
+  color: var(--t-encre);
+}
+.tuile[data-stand="1"] { --t-fond: #7A5AB8; --t-encre: #fff; }
+.tuile[data-stand="2"] { --t-fond: #BF3220; --t-encre: #fff; }
+.tuile[data-stand="3"] { --t-fond: #0F5A66; --t-encre: #F2ECDF; }
+.tuile[data-stand="4"] { --t-fond: #63C4F5; --t-encre: #1A365D; }
+.tuile[data-stand="5"] { --t-fond: #F6D365; --t-encre: #5A3825; }
+@keyframes tuile-arrive { from { opacity: 0; transform: scale(.7); } }
+.tuile-numero { font-family: var(--titre); font-weight: 900; font-stretch: 125%; font-size: clamp(36px, 7vh, 88px); line-height: 1; font-variant-numeric: tabular-nums; }
+.tuile-stand { font: 600 clamp(12px, 1.8vh, 20px) var(--mono); }
+.colonne-pretes .tuile { box-shadow: 0 0 0 3px var(--nuit); }
+.colonne-pretes .tuile-numero { font-size: clamp(52px, 11vh, 140px); }
+
+/* Un numéro qui vient d'être prêt : il grossit et pulse pendant quelques secondes */
+.tuile.nouveau { animation: tuile-arrive .6s var(--ressort) both, nouveau .8s ease-in-out .6s 5 alternate; }
+@keyframes nouveau { to { transform: scale(1.1); box-shadow: 0 0 0 3px var(--nuit), 0 0 0 14px rgba(31, 41, 55, .25); } }
+
+.vide { padding: 3vh 1vw; font: 500 clamp(14px, 2vh, 22px) var(--mono); opacity: .7; }
+
+/* ---------- Pied ---------- */
+.pied { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 2vh 3vw; font-size: clamp(15px, 2.2vh, 26px); font-weight: 700; }
+.pied p { margin: 0; }
+.etat { display: inline-flex; align-items: center; gap: 10px; font: 500 clamp(12px, 1.6vh, 18px) var(--mono); opacity: .85; }
+.etat::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #3DDC84; }
+.etat.erreur { color: #FF9AA0; opacity: 1; }
+.etat.erreur::before { background: #FF6B6B; }
+
+/* Petit écran (test sur téléphone) : les colonnes passent l'une sous l'autre */
+@media (max-width: 760px) {
+  body { overflow: auto; }
+  .colonnes { grid-template-columns: 1fr; }
+  .logo span { display: none; }
+  .pied { flex-direction: column; align-items: flex-start; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .tuile.nouveau { animation: none; outline: 6px solid var(--noir); }
+  .colonne-pretes::before { display: none; }
+  .tuile.nouveau { animation: none; outline: 6px solid var(--nuit); }
 }
-
-.vide { font-size: 2.6vh; font-style: italic; opacity: .7; }
-
-/* ---------- Bas de l'écran ---------- */
-.pied { display: flex; justify-content: space-between; align-items: center; gap: 2vw; padding: 2vh 3vw; font-size: 2.6vh; }
-.etat { font-family: var(--mono); font-size: 1.8vh; color: var(--gris-texte); }
-.etat.erreur { color: var(--rose); font-weight: 700; }
