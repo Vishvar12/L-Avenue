@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="728" height="904" viewBox="0 0 728 904"><title>Affiche L&#x27;Escale : avion et globe</title><rect width="728" height="904" fill="#0F5A66"/>
+<defs><clipPath id="gc"><circle cx="480" cy="449" r="230"/></clipPath></defs>
+<circle cx="300" cy="70" r="2.2" fill="#F2ECDF"/><circle cx="470" cy="125" r="2.2" fill="#F2ECDF"/><circle cx="610" cy="72" r="2.2" fill="#F2ECDF"/><circle cx="690" cy="160" r="2.2" fill="#F2ECDF"/><circle cx="70" cy="210" r="2.2" fill="#F2ECDF"/><circle cx="160" cy="150" r="2.2" fill="#F2ECDF"/><circle cx="40" cy="340" r="2.2" fill="#F2ECDF"/><circle cx="210" cy="290" r="2.2" fill="#F2ECDF"/>
+<circle cx="480" cy="449" r="230" fill="#E2B13C"/>
+<g clip-path="url(#gc)" stroke="#836F2A" stroke-width="3" fill="none"><ellipse cx="480" cy="449" rx="160" ry="230"/><ellipse cx="480" cy="449" rx="75" ry="230"/><line x1="480" x2="480" y1="219" y2="679"/><line x1="240" x2="720" y1="289" y2="289"/><line x1="240" x2="720" y1="369" y2="369"/><line x1="240" x2="720" y1="449" y2="449"/><line x1="240" x2="720" y1="529" y2="529"/><line x1="240" x2="720" y1="609" y2="609"/></g>
+<circle cx="480" cy="449" r="230" fill="none" stroke="#836F2A" stroke-width="3"/>
+<g fill="#E4E1D3"><rect x="40" y="590" width="170" height="70" rx="35"/><rect x="0" y="620" width="260" height="60" rx="30"/><rect x="540" y="683" width="140" height="70" rx="35"/><rect x="540" y="710" width="188" height="54" rx="27"/></g>
+<polygon points="0,795 300,740 470,760 728,796 728,904 0,904" fill="#0E4B57"/>
+<polygon points="0,835 190,830 520,904 0,904" fill="#0B3B43"/>
+<polygon points="728,800 600,830 520,904 728,904" fill="#0B3B43"/>
+<circle cx="252.0" cy="520" r="4.00" fill="#F2ECDF"/><circle cx="239.5" cy="534" r="3.75" fill="#F2ECDF"/><circle cx="227.0" cy="548" r="3.50" fill="#F2ECDF"/><circle cx="214.5" cy="562" r="3.25" fill="#F2ECDF"/><circle cx="202.0" cy="576" r="3.00" fill="#F2ECDF"/><circle cx="189.5" cy="590" r="2.75" fill="#F2ECDF"/><circle cx="177.0" cy="604" r="2.50" fill="#F2ECDF"/><circle cx="164.5" cy="618" r="2.25" fill="#F2ECDF"/><circle cx="152.0" cy="632" r="2.00" fill="#F2ECDF"/>
+<g transform="translate(336,434) rotate(-45) scale(1.1)" fill="#F2ECDF"><rect x="-95" y="-11" width="190" height="22" rx="11"/><polygon points="-5,-10 -60,-95 -35,-95 45,-10"/><polygon points="-5,10 -60,95 -35,95 45,10"/><polygon points="-80,-9 -98,-40 -78,-40 -55,-9"/><polygon points="-80,9 -98,40 -78,40 -55,9"/></g>
+</svg>

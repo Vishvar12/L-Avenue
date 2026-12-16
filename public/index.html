@@ -6,25 +6,56 @@
   <title>L'Avenue · Food court à Melun</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Mono:wght@400;700&family=Oswald:wght@700&family=Big+Shoulders+Display:wght@900&family=Instrument+Serif:ital@1&family=Outfit:wght@900&family=Fraunces:wght@900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Mono:wght@400;700&family=Oswald:wght@700&family=Big+Shoulders+Display:wght@900&family=Instrument+Serif:ital@0;1&family=Outfit:wght@900&family=Fraunces:opsz,wght,SOFT@9..144,900,0..100&family=Unbounded:wght@900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="hero.css">
 </head>
 <body>
 
-  <!-- Barre de présentation (ne fait pas partie de la maquette) -->
-  <div class="presenter" aria-label="Outil de présentation">
-    <span>Présentation :</span>
-    <button type="button" class="seg" data-view="site" aria-pressed="true">Site</button>
-    <button type="button" class="seg" data-view="order" aria-pressed="false">Commande à table</button>
-    <span class="sep">|</span>
-    <button type="button" class="seg" data-mode="maquette" aria-pressed="true">Maquette</button>
-    <button type="button" class="seg" data-mode="wire" aria-pressed="false">Wireframe</button>
-  </div>
 
   <!-- ============ VUE 1 : SITE ============ -->
   <div id="site" class="view">
+    <!-- ============ ACCUEIL PLEIN ÉCRAN : les 6 univers ============ -->
+    <section class="av-hero is-loading" id="accueil" aria-roledescription="carrousel" aria-label="L'Avenue et ses 5 stands">
+      <div class="av-stage" id="avStage"></div>
+      <span id="avRegle" aria-hidden="true"></span>
+
+      <div class="av-ui">
+        <div class="av-head">
+          <a href="#accueil" class="av-logo av-rise" aria-label="L'Avenue, accueil">
+            <img id="avLogoNuit" src="kit/00-LAvenue/lavenue-logo-nuit.svg" alt="">
+            <img id="avLogoBlanc" src="kit/00-LAvenue/lavenue-logo-blanc.svg" alt="" style="opacity:0">
+          </a>
+          <nav class="av-tabs av-rise" id="avTabs" aria-label="Choisir un univers"></nav>
+          <div class="av-account av-rise">
+            <a href="compte.html">Mon compte</a>
+            <span class="av-sep" aria-hidden="true">|</span>
+            <button type="button" id="avCart">Panier<span class="av-count" id="avCount" hidden>0</span></button>
+          </div>
+        </div>
+
+        <button type="button" class="av-arrow av-prev av-rise" id="avPrev" aria-label="Univers précédent">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 14H4M12 6l-8 8 8 8"/></svg>
+        </button>
+        <button type="button" class="av-cta av-rise" id="avCta">Commander</button>
+        <a href="#restos" class="av-scroll av-rise">Découvrir le lieu ↓</a>
+        <button type="button" class="av-arrow av-next av-rise" id="avNext" aria-label="Univers suivant">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h20M16 6l8 8-8 8"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Barre de présentation (ne fait pas partie de la maquette) -->
+    <div class="presenter" aria-label="Outil de présentation">
+      <span>Présentation :</span>
+      <button type="button" class="seg" data-view="site" aria-pressed="true">Site</button>
+      <button type="button" class="seg" data-view="order" aria-pressed="false">Commande à table</button>
+      <span class="sep">|</span>
+      <button type="button" class="seg" data-mode="maquette" aria-pressed="true">Maquette</button>
+      <button type="button" class="seg" data-mode="wire" aria-pressed="false">Wireframe</button>
+    </div>
     <header class="site-header">
-      <a href="#top" class="logo-ph" aria-label="L'Avenue, accueil"><b>L'AVENUE</b><small>logo à venir</small></a>
+      <a href="#accueil" class="logo-img"><img src="kit/00-LAvenue/lavenue-logo-nuit.svg" alt="L'Avenue" width="54" height="48"></a>
       <nav class="nav" id="nav" aria-label="Navigation principale">
         <a href="#restos">Les restos</a>
         <a href="#vote">Le vote</a>
@@ -41,21 +72,6 @@
     </header>
 
     <main id="top">
-      <section class="section dark hero">
-        <div class="wrap hero-grid">
-          <div class="hero-text">
-            <p class="kicker kicker-acc">77 · Melun · Food court · 11h30 → minuit</p>
-            <h1 class="title hero-title">Healthy.<br>Pas sage.</h1>
-            <p class="lead">5 restos, un bar et 400 places à 2 min de la gare de Melun. Viande, veggie ou vegan : partout, tu choisis.</p>
-            <div class="hero-btns">
-              <a href="#restos" class="btn btn-pink">Voir les 5 restos</a>
-              <button type="button" class="btn btn-ghost-light" data-goto="order">Commander à ma table →</button>
-              <a href="?retrait=1" class="btn btn-ghost-light">À emporter (click &amp; collect) →</a>
-            </div>
-          </div>
-          <div class="ph ph-hero">photo du lieu</div>
-        </div>
-      </section>
 
       <section class="section" id="restos">
         <div class="wrap">
@@ -121,7 +137,7 @@
 
     <footer class="section dark footer">
       <div class="wrap footer-in">
-        <span class="logo-ph logo-ph-light"><b>L'AVENUE</b><small>logo à venir</small></span>
+        <img class="logo-img" src="kit/00-LAvenue/lavenue-logo-rose.svg" alt="L'Avenue" width="90" height="80">
         <p>Les restos · Le vote · Allergènes · Mentions légales</p>
         <p class="kicker kicker-acc">© 2027 L'Avenue · Melun</p>
       </div>
@@ -197,5 +213,6 @@
   <p class="sr-only" id="live" aria-live="polite"></p>
 
   <script src="app.js"></script>
+  <script src="hero.js"></script>
 </body>
 </html>

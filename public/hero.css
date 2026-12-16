@@ -1,0 +1,275 @@
+/* =========================================================
+   L'AVENUE · accueil en plein écran (slider des 6 univers)
+   Un écran = une charte : L'Avenue, puis Yoru, Braises, L'Escale, Spot, Fika.
+   Tout ce qui est DANS une diapo est dessiné sur un cadre de 1440 x 900
+   et mis à l'échelle avec l'unité --u (calculée en JavaScript).
+   La barre du haut et les boutons du bas utilisent l'unité --n.
+   ========================================================= */
+
+.av-hero {
+  --u: 1px;
+  --n: clamp(0.5px, min(100vw / 1440, 100svh / 900), 1.3px);
+  --ui: #1F2937;                 /* couleur des textes de l'interface, change avec la diapo */
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 360px;
+  overflow: hidden;
+  background: #F16FAA;
+  transition: background-color .6s;
+  touch-action: pan-y;           /* le glissement horizontal reste pour le slider */
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: 'Archivo', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Les diapos ---------- */
+.av-stage { position: absolute; inset: 0; overflow: hidden; }
+.av-slide { position: absolute; inset: 0; overflow: hidden; visibility: hidden; z-index: 0; }
+.av-slide.is-current { visibility: visible; z-index: 2; }
+.av-slide.is-next { visibility: visible; z-index: 1; }
+
+.av-frame {
+  position: absolute;
+  width: calc(1440 * var(--u));
+  height: calc(900 * var(--u));
+  left: calc(50% - 720 * var(--u));
+  top: calc(50% - 450 * var(--u) + var(--fy, 0px));
+}
+.av-layer { position: absolute; inset: 0; will-change: transform; }
+
+/* Le grand mot (nom du stand), derrière la devanture */
+.av-word {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1;
+  font-weight: 900;
+}
+.av-word.f-avenue  { font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 900; }
+.av-word.f-yoru    { font-family: 'Unbounded', sans-serif; font-weight: 900; }
+.av-word.f-braises { font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; }
+.av-word.f-escale  { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; }
+.av-word.f-spot    { font-family: 'Outfit', sans-serif; font-weight: 900; }
+.av-word.f-fika    { font-family: 'Fraunces', serif; font-weight: 900; font-variation-settings: 'SOFT' 100, 'opsz' 144; }
+
+/* Règle invisible qui sert à mesurer la largeur des mots (en JavaScript) */
+#avRegle { position: absolute; left: 0; top: 0; width: auto; font-size: 100px; letter-spacing: 0; visibility: hidden; pointer-events: none; }
+
+/* Ombres au sol */
+.av-shadow {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(40, 20, 40, .24), transparent);
+  filter: blur(calc(4 * var(--u)));
+}
+
+/* La devanture (au centre) et les éléments qui flottent */
+.av-piece { position: absolute; }
+.av-piece > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: center / contain no-repeat;
+  animation: av-bob var(--d, 4s) ease-in-out var(--dl, 0s) infinite alternate;
+  transform: rotate(var(--r, 0deg));
+}
+/* Pictos recolorés : la forme du SVG sert de masque, la couleur vient de --tint */
+.av-piece > i.tint {
+  background: var(--tint);
+  -webkit-mask: var(--src) center / contain no-repeat;
+  mask: var(--src) center / contain no-repeat;
+}
+.av-piece.mirror { transform: scaleX(-1); }
+.av-corner .av-piece { filter: blur(calc(9 * var(--u))); }
+.av-bottle .av-piece > i { animation: none; filter: drop-shadow(0 calc(18 * var(--u)) calc(24 * var(--u)) rgba(30, 20, 40, .22)); }
+
+@keyframes av-bob {
+  from { transform: translateY(calc(-7 * var(--u))) rotate(calc(var(--r, 0deg) - 3deg)); }
+  to   { transform: translateY(calc(7 * var(--u))) rotate(calc(var(--r, 0deg) + 3deg)); }
+}
+
+/* Infos en direct depuis l'API (attente, nombre de plats, prix) */
+.av-infos {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100vw - 24px, 100%);  /* jamais plus large que l'écran (mobile) */
+  top: calc(752 * var(--u));
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0 16px;
+}
+.av-infos:empty { display: none; }
+.av-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  font: 600 max(13px, calc(16 * var(--u))) / 1.2 'Archivo', sans-serif;
+  white-space: nowrap;
+}
+.av-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: av-pulse 1.6s ease-in-out infinite; }
+@keyframes av-pulse { 50% { opacity: .25; } }
+
+/* ---------- Interface (logo, onglets, compte, boutons du bas) ---------- */
+.av-ui { position: absolute; inset: 0; z-index: 10; pointer-events: none; color: var(--ui); transition: color .6s; }
+.av-ui a, .av-ui button {
+  pointer-events: auto;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.av-ui :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+
+.av-head {
+  position: absolute;
+  left: calc(50 * var(--n));
+  right: calc(50 * var(--n));
+  top: calc(22 * var(--n));
+  height: calc(58 * var(--n));
+  display: flex;
+  align-items: center;
+}
+.av-logo { position: relative; display: block; height: calc(58 * var(--n)); width: calc(65 * var(--n)); }
+.av-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .6s; }
+
+.av-tabs {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: calc(54 * var(--n));
+  font-weight: 700;
+  font-size: calc(20 * var(--n));
+}
+.av-tabs button { padding: calc(6 * var(--n)) 0; white-space: nowrap; }
+.av-line {
+  position: absolute;
+  left: 0;
+  bottom: calc(-2 * var(--n));
+  height: 2px;
+  width: 0;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform .6s cubic-bezier(.65, 0, .35, 1), width .6s cubic-bezier(.65, 0, .35, 1);
+}
+
+.av-account {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: calc(20 * var(--n));
+  font-weight: 700;
+  font-size: calc(20 * var(--n));
+}
+.av-sep { opacity: .9; }
+.av-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.4em;
+  height: 1.4em;
+  margin-left: .3em;
+  padding: 0 .35em;
+  border-radius: 999px;
+  background: var(--ui);
+  color: var(--chip, #fff);
+  font-size: .8em;
+  transition: background-color .6s, color .6s;
+}
+
+.av-cta {
+  position: absolute;
+  left: 50%;
+  bottom: calc(36 * var(--n));
+  transform: translateX(-50%);
+  padding: calc(10 * var(--n)) calc(16 * var(--n));
+  font-weight: 700;
+  font-size: calc(20 * var(--n));
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.av-cta::after {
+  content: '';
+  position: absolute;
+  left: calc(16 * var(--n));
+  right: calc(16 * var(--n));
+  bottom: calc(4 * var(--n));
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform .35s cubic-bezier(.65, 0, .35, 1);
+}
+.av-cta:hover::after, .av-cta:focus-visible::after { transform: scaleX(1); }
+
+.av-arrow {
+  position: absolute;
+  bottom: calc(30 * var(--n));
+  width: calc(52 * var(--n));
+  height: calc(52 * var(--n));
+  display: grid;
+  place-items: center;
+}
+.av-arrow svg { width: calc(28 * var(--n)); height: calc(28 * var(--n)); transition: transform .25s; }
+.av-prev { left: calc(36 * var(--n)); }
+.av-next { right: calc(36 * var(--n)); }
+.av-prev:hover svg { transform: translateX(-4px); }
+.av-next:hover svg { transform: translateX(4px); }
+
+/* Indice de défilement : la suite de la page est en dessous */
+.av-scroll {
+  position: absolute;
+  right: calc(110 * var(--n));
+  bottom: calc(42 * var(--n));
+  font-weight: 600;
+  font-size: calc(15 * var(--n));
+  opacity: .85;
+}
+
+/* Entrée de la page : l'interface monte et apparaît */
+.av-hero.is-loading .av-rise { opacity: 0; translate: 0 14px; }
+.av-rise { transition: opacity 1s cubic-bezier(.22, .8, .3, 1), translate 1s cubic-bezier(.22, .8, .3, 1); }
+
+/* ---------- Tablette et mobile ---------- */
+@media (max-width: 820px), (orientation: portrait) {
+  .av-hero { --n: 1px; }
+  .av-head { left: 20px; right: 20px; top: 14px; height: 44px; }
+  .av-logo { height: 44px; width: 50px; }
+  .av-account { font-size: 15px; gap: 10px; }
+  .av-tabs {
+    top: 56px;
+    gap: 18px;
+    font-size: 15px;
+    max-width: calc(100vw - 32px);
+  }
+  .av-cta { font-size: 15px; bottom: 22px; letter-spacing: .14em; }
+  .av-arrow { width: 48px; height: 48px; bottom: 12px; }
+  .av-arrow svg { width: 24px; height: 24px; }
+  .av-prev { left: 8px; }
+  .av-next { right: 8px; }
+  .av-scroll { display: none; }
+  .av-infos { gap: 6px; }
+  .av-pill { padding: 5px 10px; gap: 6px; }
+}
+@media (max-width: 380px) {
+  .av-tabs { gap: 12px; font-size: 14px; }
+}
+
+/* ---------- Mouvement réduit ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .av-piece > i { animation: none; }
+  .av-dot { animation: none; }
+  .av-line, .av-hero, .av-ui, .av-logo img, .av-rise { transition: none; }
+}
