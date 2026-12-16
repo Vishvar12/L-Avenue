@@ -1,0 +1,29 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "createdAt": "2026-12-16T14:40:44.549Z",
+        "reason": "charte graphique du groupe : police du stand Fika (kit LAvenue-chat)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument serif",
+        "createdAt": "2026-12-16T14:40:44.561Z",
+        "reason": "charte graphique du groupe : police du stand L'Escale (kit LAvenue-chat)"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/stand.html"
+        ],
+        "createdAt": "2026-12-16T14:40:44.572Z",
+        "reason": "fond #FFF7E8 = charte du stand Fika, présélectionné sur la tablette"
+      }
+    ]
+  }
+}

@@ -79,9 +79,8 @@ body:has(#choix-stand [value="5"]:checked) [data-d="5"] {
 .entete-tickets .titre { margin: 0; font-family: var(--police); font-size: clamp(44px, 7vw, 92px); animation: entre .8s var(--sortie) both; }
 body[data-stand="3"] .entete-tickets .titre { font-style: italic; font-weight: 400; }
 .info-maj { margin: 0; display: inline-flex; align-items: center; gap: 10px; font: 500 13px var(--mono); opacity: .85; }
-/* Point « en direct » qui pulse : la tablette vérifie toutes les 5 s */
-.info-maj::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #3DDC84; box-shadow: 0 0 0 0 rgba(61, 220, 132, .6); animation: direct 1.6s infinite; }
-@keyframes direct { to { box-shadow: 0 0 0 12px rgba(61, 220, 132, 0); } }
+/* Point vert « connecté » : la tablette vérifie toutes les 5 s */
+.info-maj::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #3DDC84; }
 .bandeau-erreur { margin: 0 0 18px; padding: 14px 18px; border-radius: 16px; background: #FFE3E3; color: #8A1C12; font-weight: 700; }
 
 .colonnes { display: grid; gap: 16px; }
