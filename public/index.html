@@ -31,10 +31,12 @@
         <a href="#vote">Le vote</a>
         <a href="#comment">Comment ça marche</a>
         <a href="#infos">Infos</a>
-        <a href="compte.html" id="lienCompteSite">Mon compte</a>
       </nav>
       <div class="tb-actions">
-        <button type="button" class="tb-panier" id="avCart" aria-label="Voir le panier">
+        <a href="compte.html" class="tb-icone" id="lienCompteSite" aria-label="Mon compte" title="Mon compte">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        </a>
+        <button type="button" class="tb-icone tb-panier" id="avCart" aria-label="Voir le panier" title="Panier">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l-1.4 11.2a2 2 0 0 1-2 1.8H8.4a2 2 0 0 1-2-1.8z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>
           <span class="tb-compte" id="avCount">0</span>
         </button>
@@ -74,14 +76,7 @@
 
       <!-- Le manifeste : les mots s'allument au fil du défilement -->
       <section class="manifeste" aria-label="L'Avenue en quelques mots">
-        <p class="manifeste-texte" id="manifeste">5 restos, un bar et 400 places à 2 min de la gare de Melun. Chaque plat existe en 3 versions : viande, veggie ou vegan. Partout, tu choisis. Une seule commande, un seul paiement, depuis ta table.</p>
-        <div class="regimes">
-          <span><span class="pi pi-viande" aria-hidden="true"></span> Viande</span>
-          <span><span class="pi pi-veggie" aria-hidden="true"></span> Veggie</span>
-          <span><svg class="pi" viewBox="0 0 12 11" aria-hidden="true"><path d="M6 1 11 10H1z" fill="#F16FAA" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg> Vegan</span>
-          <span class="badge-nutri"><b>620 kcal</b><b>34 g prot.</b></span>
-          <span class="regimes-note">Les chiffres, jamais le jugement.</span>
-        </div>
+        <p class="manifeste-texte" id="manifeste">5 restos, 400 places, à 2 min de la gare de Melun. Chaque plat en viande, veggie ou vegan, commandé depuis ta table.</p>
       </section>
 
       <!-- ============ LES 5 RESTOS : toute la carte, servie par l'API ============ -->

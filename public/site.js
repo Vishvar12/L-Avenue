@@ -108,8 +108,12 @@ function majManifeste() {
 const site = {
   filtre: 'tout',
   stands: {},       // par clé : { attente, plats: [{ rubrique, nom, desc, prix, versions: [...] }] }
-  choix: {}         // version choisie de chaque plat : choix['yoru-3'] = 1
+  choix: {},        // version choisie de chaque plat : choix['yoru-3'] = 1
+  ouvert: {}        // carte dépliée ou non : ouvert['yoru'] = true
 };
+
+// Nombre de plats montrés par stand avant « Voir les N plats » (loi de Hick : moins de choix d'un coup)
+const PLATS_VISIBLES = 6;
 
 // Une ligne par version dans l'API → un plat avec ses versions (comme regrouperPlats de app.js,
 // mais on garde aussi les labels pour le filtre « sans gluten »)
@@ -187,7 +191,6 @@ function construireStands() {
       '<div class="stand-gauche">' +
         '<div class="stand-gauche-in">' +
           devanture(cle, 'stand-dev') +
-          '<p class="etiquette">' + r.num + ' · ' + r.cat + '</p>' +
           '<h3 class="nom-stand stand-nom" id="nom-' + cle + '">' + r.logo + '</h3>' +
           '<p class="stand-tag">' + r.tag + ' · ' + r.info + '</p>' +
           '<ul class="stand-stats">' +
@@ -231,17 +234,30 @@ function afficherCarte(cle) {
       site.choix[cleChoix] = visibles[0];
     }
 
+    nb++;
+    // Carte repliée : on compte les plats mais on n'affiche que les premiers
+    if (!site.ouvert[cle] && nb > PLATS_VISIBLES) { continue; }
+
     if (plat.rubrique !== rubrique) {
       if (rubrique !== '') { html += '</div>'; }
       html += '<h4 class="rubrique nom-stand">' + plat.rubrique + '</h4><div class="plats-grille">';
       rubrique = plat.rubrique;
     }
     html += htmlPlat(cle, p, visibles);
-    nb++;
   }
   if (rubrique !== '') { html += '</div>'; }
   if (nb === 0) {
     html = '<p class="carte-vide">Rien ici avec ce filtre. Essaie « Tout ».</p>';
+  }
+  if (nb > PLATS_VISIBLES) {
+    let texte = 'Voir les ' + nb + ' plats';
+    let ouvert = 'false';
+    if (site.ouvert[cle]) {
+      texte = 'Réduire la carte';
+      ouvert = 'true';
+    }
+    html += '<button type="button" class="voir-tout" data-voir="' + cle + '" aria-expanded="' + ouvert + '">' + texte +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>';
   }
   zone.innerHTML = html;
   revelerDans(zone);
@@ -272,15 +288,25 @@ function htmlPlat(cle, p, visibles) {
   if (plat.desc !== '') { desc = '<p class="plat-desc">' + plat.desc + '</p>'; }
 
   return '<article class="plat" data-stand="' + cle + '" data-plat="' + p + '">' +
-    '<div class="plat-haut"><h5 class="plat-nom">' + plat.nom + '</h5><span class="plat-prix">' + euros(v.prix) + '</span></div>' +
-    desc + versions +
-    '<p class="plat-nutri"><span>' + v.kcal + ' kcal</span><span>' + v.prot + ' g prot.</span></p>' +
-    '<p class="plat-allergenes">' + texteAllergenes(v.allergenes) + '</p>' +
-    '<p class="plat-erreur" role="alert" hidden></p>' +
-    '<button type="button" class="plat-ajout" aria-label="Ajouter ' + plat.nom + ' au panier">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter</span>' +
-    '</button>' +
+    '<div class="plat-texte">' +
+      '<h5 class="plat-nom">' + plat.nom + '</h5>' +
+      desc + versions +
+      '<p class="plat-infos"><span class="plat-nutri">' + texteNutri(v) + '</span> · <span class="plat-allergenes">' + texteAllergenes(v.allergenes) + '</span></p>' +
+      '<p class="plat-erreur" role="alert" hidden></p>' +
+    '</div>' +
+    '<div class="plat-cote">' +
+      '<span class="plat-prix">' + euros(v.prix) + '</span>' +
+      '<button type="button" class="plat-ajout" aria-label="Ajouter ' + plat.nom + ' au panier">' +
+        '<svg class="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' +
+        '<svg class="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' +
+      '</button>' +
+    '</div>' +
   '</article>';
+}
+
+// « 650 kcal · 35 g prot. »
+function texteNutri(v) {
+  return v.kcal + ' kcal · ' + v.prot + ' g prot.';
 }
 
 // Changer de version : on met à jour le prix, les chiffres et les allergènes du plat
@@ -295,7 +321,7 @@ function choisirVersion(carte, index) {
     boutons[i].setAttribute('aria-checked', String(Number(boutons[i].dataset.version) === index));
   }
   carte.querySelector('.plat-prix').textContent = euros(v.prix);
-  carte.querySelector('.plat-nutri').innerHTML = '<span>' + v.kcal + ' kcal</span><span>' + v.prot + ' g prot.</span>';
+  carte.querySelector('.plat-nutri').textContent = texteNutri(v);
   carte.querySelector('.plat-allergenes').innerHTML = texteAllergenes(v.allergenes);
   carte.querySelector('.plat-erreur').hidden = true;
 }
@@ -334,10 +360,8 @@ function ajouterDepuisLeSite(carte, bouton) {
 
   // Le bouton confirme, une pastille s'envole vers le panier
   bouton.classList.add('ajoute');
-  bouton.querySelector('span').textContent = 'Ajouté';
   setTimeout(function () {
     bouton.classList.remove('ajoute');
-    bouton.querySelector('span').textContent = 'Ajouter';
   }, 1200);
   envolerVersLePanier(bouton);
   topbar.classList.remove('tb-cache');
@@ -391,16 +415,24 @@ document.getElementById('standsSite').addEventListener('click', function (e) {
   const ajout = e.target.closest('.plat-ajout');
   if (ajout) {
     ajouterDepuisLeSite(ajout.closest('.plat'), ajout);
+    return;
   }
-});
-
-// Effet « lampe » : un halo suit la souris sur la carte survolée
-document.getElementById('standsSite').addEventListener('pointermove', function (e) {
-  const carte = e.target.closest('.plat');
-  if (!carte || e.pointerType !== 'mouse') { return; }
-  const boite = carte.getBoundingClientRect();
-  carte.style.setProperty('--sx', (e.clientX - boite.left) + 'px');
-  carte.style.setProperty('--sy', (e.clientY - boite.top) + 'px');
+  // Déplier / replier la carte d'un stand
+  const voir = e.target.closest('[data-voir]');
+  if (voir) {
+    const cle = voir.dataset.voir;
+    site.ouvert[cle] = !site.ouvert[cle];
+    afficherCarte(cle);
+    if (site.ouvert[cle]) {
+      annoncer('Carte complète affichée');
+    } else {
+      // En repliant, on revient au début du stand pour ne pas se perdre plus bas
+      let comment = 'smooth';
+      if (mouvementCalme) { comment = 'auto'; }
+      document.getElementById('stand-' + cle).scrollIntoView({ behavior: comment });
+    }
+    document.querySelector('[data-voir="' + cle + '"]').focus({ preventScroll: true });
+  }
 });
 
 // Le raccourci du stand affiché est mis en avant

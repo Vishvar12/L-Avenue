@@ -1,7 +1,7 @@
 /* =========================================================
    L'AVENUE · accueil en plein écran (slider des 6 univers)
    - 6 diapos : L'Avenue, puis les 5 stands, chacune dans sa charte
-   - au centre : la devanture du stand ; autour : ses pictos qui flottent
+   - au centre : le grand nom du stand ; autour : ses pictos qui flottent
    - changement de diapo : la diapo actuelle se fait « recouvrir » de droite
      à gauche (clip-path), la suivante arrive avec un effet de profondeur
    - les petites infos (attente, nombre de plats, prix) viennent de l'API
@@ -22,7 +22,6 @@ function piece(src, ratio, x, y, w, r, tint, calque, miroir) {
 
 // Les fichiers du kit et leur ratio hauteur / largeur
 const K = {
-  devAvenue:  ['kit/00-LAvenue/devanture-0-lavenue.svg', 200 / 170],
   devYoru:    ['kit/00-LAvenue/devanture-1-yoru.svg', 200 / 170],
   devBraises: ['kit/00-LAvenue/devanture-2-braises.svg', 200 / 170],
   devEscale:  ['kit/00-LAvenue/devanture-3-lescale.svg', 200 / 170],
@@ -65,7 +64,7 @@ const DIAPOS = [
   {
     cle: '', onglet: 'L\'Avenue', mot: 'L\'AVENUE', police: 'avenue',
     bg: '#F16FAA', couleurMot: '#1F2937', ui: '#1F2937', puce: '#F16FAA', logo: 'nuit',
-    cta: 'Commander', ctaTxt: '#F16FAA', devanture: 'devAvenue',
+    cta: 'Commander', ctaTxt: '#F16FAA',
     pieces: [
       p('devYoru',    380, 160, 112, -8, '', 'fruit'),
       p('devBraises', 962, 214, 118, 10, '', 'fruit'),
@@ -79,7 +78,7 @@ const DIAPOS = [
   {
     cle: 'yoru', onglet: 'Yoru', mot: 'YORU', police: 'yoru',
     bg: '#7A5AB8', couleurMot: '#EAE2D3', ui: '#FFFFFF', puce: '#7A5AB8', logo: 'blanc',
-    cta: 'Voir la carte', ctaTxt: '#7A5AB8', devanture: 'devYoru',
+    cta: 'Voir la carte', ctaTxt: '#7A5AB8',
     pieces: [
       p('feuille',  392, 176, 100, 0, '#171615', 'fruit'),
       p('lune',     972, 226, 104, -12, '#EAE2D3', 'fruit'),
@@ -93,7 +92,7 @@ const DIAPOS = [
   {
     cle: 'braises', onglet: 'Braises', mot: 'BRAISES', police: 'braises',
     bg: '#E5462F', couleurMot: '#F7E9D8', ui: '#FFFFFF', puce: '#E5462F', logo: 'blanc',
-    cta: 'Voir la carte', ctaTxt: '#BF3220', devanture: 'devBraises',
+    cta: 'Voir la carte', ctaTxt: '#BF3220',
     pieces: [
       p('tamponFeu', 380, 170, 120, -10, '#2A2523', 'fruit'),
       p('flamme',    975, 222, 92, 8, '#F7E9D8', 'fruit'),
@@ -107,7 +106,7 @@ const DIAPOS = [
   {
     cle: 'escale', onglet: 'L\'Escale', mot: 'L\'Escale', police: 'escale',
     bg: '#0F5A66', couleurMot: '#F2ECDF', ui: '#F2ECDF', puce: '#0F5A66', logo: 'blanc',
-    cta: 'Voir la carte', ctaTxt: '#0F5A66', devanture: 'devEscale',
+    cta: 'Voir la carte', ctaTxt: '#0F5A66',
     pieces: [
       p('soleil',  388, 170, 104, 0, '', 'fruit'),
       p('avion',   958, 228, 150, -14, '#E2B13C', 'fruit'),
@@ -121,7 +120,7 @@ const DIAPOS = [
   {
     cle: 'spot', onglet: 'Spot', mot: 'SPOT', police: 'spot',
     bg: '#63C4F5', couleurMot: '#FFFFFF', ui: '#1A365D', puce: '#63C4F5', logo: 'nuit',
-    cta: 'Voir la carte', ctaTxt: '#63C4F5', devanture: 'devSpot',
+    cta: 'Voir la carte', ctaTxt: '#63C4F5',
     pieces: [
       p('shaker',   410, 160, 64, -10, '', 'fruit'),
       p('haltere',  962, 236, 140, 12, '', 'fruit'),
@@ -135,7 +134,7 @@ const DIAPOS = [
   {
     cle: 'fika', onglet: 'Fika', mot: 'fika', police: 'fika',
     bg: '#F6D365', couleurMot: '#FFF7E8', ui: '#5A3825', puce: '#F6D365', logo: 'nuit',
-    cta: 'Voir la carte', ctaTxt: '#F6D365', devanture: 'devFika',
+    cta: 'Voir la carte', ctaTxt: '#F6D365',
     pieces: [
       p('etoile',   400, 180, 72, 0, '', 'fruit'),
       p('bulle',    972, 226, 118, 10, '', 'fruit'),
@@ -148,19 +147,17 @@ const DIAPOS = [
   }
 ];
 
-// Position de la devanture au centre (x, y, largeur) et des 4 ombres au sol
-const DEVANTURE = { x: 520, y: 228, w: 400 };
+// Les ombres au sol, sous les pictos (x, y, largeur, hauteur)
 const OMBRES = [
   [345, 650, 170, 24],
-  [720, 712, 380, 34],
   [1318, 638, 160, 22],
   [1045, 760, 150, 22]
 ];
 
 // Les calques d'une diapo, du fond vers l'avant, et leur effet de profondeur
 // (plus le chiffre est grand, plus le calque arrive de loin pendant la transition)
-const CALQUES = ['word', 'shadow', 'bottle', 'infos', 'fruit', 'corner'];
-const PROFONDEUR = { word: 0.40, shadow: 0.30, bottle: 0.15, infos: 0.35, fruit: 0.55, corner: 0.75 };
+const CALQUES = ['word', 'shadow', 'infos', 'fruit', 'corner'];
+const PROFONDEUR = { word: 0.40, shadow: 0.30, infos: 0.35, fruit: 0.55, corner: 0.75 };
 
 // Courbe de recouvrement mesurée sur la vidéo : départ lent, rush au milieu, fin douce
 const COUVRE_T = [0, 0.031, 0.134, 0.206, 0.278, 0.34, 0.412, 0.485, 0.546, 0.583, 0.62, 0.69, 0.79, 0.85, 0.93, 1];
@@ -223,11 +220,7 @@ function construireDiapos() {
     }
     html += '</div>';
 
-    // Calque 3 : la devanture du stand
-    const dev = piece(K[d.devanture][0], K[d.devanture][1], DEVANTURE.x, DEVANTURE.y, DEVANTURE.w, 0, '', 'bottle', false);
-    html += '<div class="av-layer av-bottle" data-calque="bottle"><div class="av-souris" style="--prof:6">' + htmlPiece(dev, '') + '</div></div>';
-
-    // Calque 4 : les infos de l'API (remplies plus tard) et le bouton de la diapo
+    // Calque 3 : les infos de l'API (remplies plus tard) et le bouton de la diapo
     let fleche = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
     if (d.cle === '') {
       fleche = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -239,7 +232,7 @@ function construireDiapos() {
       '<button type="button" class="av-cta" data-cta="' + i + '" aria-label="' + label + '" style="--cta-fond:' + d.ui + ';--cta-txt:' + d.ctaTxt + '">' + d.cta + fleche + '</button>' +
       '</div></div>';
 
-    // Calques 5 et 6 : les pictos nets, puis les grands flous dans les coins
+    // Calques 4 et 5 : les pictos nets, puis les grands flous dans les coins
     let nets = '';
     let flous = '';
     for (let j = 0; j < d.pieces.length; j++) {

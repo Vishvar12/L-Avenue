@@ -85,7 +85,6 @@
 }
 .av-piece.mirror { transform: scaleX(-1); }
 .av-corner .av-piece { filter: blur(calc(9 * var(--u))); }
-.av-bottle .av-piece > i { animation: none; filter: drop-shadow(0 calc(18 * var(--u)) calc(24 * var(--u)) rgba(30, 20, 40, .22)); }
 
 /* La souris fait légèrement bouger les calques (effet de profondeur, en JavaScript) */
 .av-souris { position: absolute; inset: 0; transition: transform .9s cubic-bezier(.22, .8, .3, 1); }
@@ -118,8 +117,7 @@
   font: 700 max(13px, calc(16 * var(--u))) / 1.2 'Archivo', sans-serif;
   white-space: nowrap;
 }
-.av-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: av-pulse 1.6s ease-in-out infinite; }
-@keyframes av-pulse { 50% { opacity: .25; } }
+.av-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 
 .av-cta {
   display: inline-flex;
@@ -224,7 +222,6 @@
 /* ---------- Mouvement réduit ---------- */
 @media (prefers-reduced-motion: reduce) {
   .av-piece > i { animation: none; }
-  .av-dot { animation: none; }
   .av-line, .av-hero, .av-ui, .av-rise { transition: none; }
 }
 

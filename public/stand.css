@@ -112,9 +112,6 @@ body[data-stand="3"] .entete-tickets .titre { font-style: italic; font-weight: 4
   -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 20px 10px repeat-x;
   mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 20px 10px repeat-x;
 }
-.ticket::before { content: ''; position: absolute; left: 0; top: 0; bottom: 10px; width: 6px; background: var(--nuit); }
-.ticket-en_preparation::before { background: var(--rose); }
-.ticket-prete::before { background: #2E9E5B; }
 .ticket-prete { background: #F0FBF4; }
 .ticket-haut { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .ticket-num { font-family: var(--titre); font-weight: 900; font-stretch: 125%; font-size: 30px; line-height: 1; }
