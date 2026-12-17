@@ -84,7 +84,9 @@
   mask: var(--src) center / contain no-repeat;
 }
 .av-piece.mirror { transform: scaleX(-1); }
-.av-corner .av-piece { filter: blur(calc(9 * var(--u))); }
+/* Aliments volontairement flous : une ambiance derrière le mot, pas des icônes à détailler */
+[data-calque="fruit"] .av-piece { filter: none; }
+.av-corner .av-piece { filter: blur(calc(8 * var(--u))); }
 
 /* La souris fait légèrement bouger les calques (effet de profondeur, en JavaScript) */
 .av-souris { position: absolute; inset: 0; transition: transform .9s cubic-bezier(.22, .8, .3, 1); }

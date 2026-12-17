@@ -48,7 +48,24 @@ const K = {
   avion:      ['kit/99-formes/avion.svg', 80 / 120],
   nuage:      ['kit/99-formes/nuage.svg', 80 / 160],
   soleil:     ['kit/99-formes/soleil.svg', 1],
-  flamme:     ['kit/99-formes/flamme.svg', 110 / 80]
+  flamme:     ['kit/99-formes/flamme.svg', 110 / 80],
+  // Les aliments de chaque stand : photos détourées (images IA Canva), une par case carrée
+  phRamen:     ['kit/aliments/photo/ramen.webp', 1],
+  phBao:       ['kit/aliments/photo/bao.webp', 1],
+  phGyoza:     ['kit/aliments/photo/gyoza.webp', 1],
+  phOnigiri:   ['kit/aliments/photo/onigiri.webp', 1],
+  phBurger:    ['kit/aliments/photo/burger.webp', 1],
+  phFrites:    ['kit/aliments/photo/frites.webp', 1],
+  phTacos:     ['kit/aliments/photo/tacos.webp', 1],
+  phAvocat:    ['kit/aliments/photo/avocat.webp', 1],
+  phPiment:    ['kit/aliments/photo/piment.webp', 1],
+  phCitron:    ['kit/aliments/photo/citron.webp', 1],
+  phBanane:    ['kit/aliments/photo/banane.webp', 1],
+  phPoke:      ['kit/aliments/photo/poke.webp', 1],
+  phKanelbulle: ['kit/aliments/photo/kanelbulle.webp', 1],
+  phLatte:     ['kit/aliments/photo/latte.webp', 1],
+  phCookie:    ['kit/aliments/photo/cookie.webp', 1],
+  phBubbletea: ['kit/aliments/photo/bubble-tea.webp', 1]
 };
 
 function p(cle, x, y, w, r, tint, calque, miroir) {
@@ -65,13 +82,13 @@ const DIAPOS = [
     bg: '#F16FAA', couleurMot: '#1F2937', ui: '#1F2937', puce: '#F16FAA', logo: 'nuit',
     cta: 'Commander', ctaTxt: '#F16FAA',
     pieces: [
-      p('devYoru',    380, 160, 112, -8, '', 'fruit'),
-      p('devBraises', 962, 214, 118, 10, '', 'fruit'),
-      p('devEscale',  290, 452, 124, -6, '', 'fruit'),
-      p('devSpot',   1236, 430, 116, 12, '', 'fruit'),
-      p('devFika',    966, 560, 110, -10, '', 'fruit'),
-      p('veggie',     -30, 590, 250, 0, '#1F2937', 'corner'),
-      p('vegan',     1280, 30, 210, 18, '', 'corner')
+      p('phRamen',       350, 120, 190,  -8, '', 'fruit'),
+      p('phBurger',      930, 180, 190,   8, '', 'fruit'),
+      p('phTacos',       250, 440, 220,  -6, '', 'fruit'),
+      p('phBubbletea',  1230, 380, 170,  10, '', 'fruit'),
+      p('phCookie',      950, 560, 160, -10, '', 'fruit'),
+      p('phAvocat',      -40, 540, 300, -14, '', 'corner'),
+      p('phCitron',     1260,   0, 250,  18, '', 'corner')
     ]
   },
   {
@@ -79,13 +96,13 @@ const DIAPOS = [
     bg: '#7A5AB8', couleurMot: '#EAE2D3', ui: '#FFFFFF', puce: '#7A5AB8', logo: 'blanc',
     cta: 'Voir la carte', ctaTxt: '#7A5AB8',
     pieces: [
-      p('feuille',  392, 176, 100, 0, '#171615', 'fruit'),
-      p('lune',     972, 226, 104, -12, '#EAE2D3', 'fruit'),
-      p('dragon',   290, 470, 142, -8, '#171615', 'fruit'),
-      p('feuilles', 1236, 560, 140, 15, '#171615', 'fruit'),
-      p('etoile',   990, 606, 72, 0, '#EAE2D3', 'fruit'),
-      p('medaillon', -20, 585, 260, 0, '', 'corner'),
-      p('lune',     1286, 34, 200, 20, '#EAE2D3', 'corner')
+      p('phOnigiri',     360, 130, 170,  -8, '', 'fruit'),
+      p('phGyoza',       930, 190, 200,   8, '', 'fruit'),
+      p('phRamen',       240, 420, 230,  -6, '', 'fruit'),
+      p('phBao',        1210, 410, 190,  10, '', 'fruit'),
+      p('phOnigiri',     980, 570, 150,  12, '', 'fruit'),
+      p('phRamen',       -50, 550, 320,   0, '', 'corner'),
+      p('phGyoza',      1260,   0, 260,  20, '', 'corner')
     ]
   },
   {
@@ -93,13 +110,13 @@ const DIAPOS = [
     bg: '#E5462F', couleurMot: '#F7E9D8', ui: '#FFFFFF', puce: '#E5462F', logo: 'blanc',
     cta: 'Voir la carte', ctaTxt: '#BF3220',
     pieces: [
-      p('tamponFeu', 380, 170, 120, -10, '#2A2523', 'fruit'),
-      p('flamme',    975, 222, 92, 8, '#F7E9D8', 'fruit'),
-      p('trame',     290, 470, 140, 0, '#2A2523', 'fruit'),
-      p('tamponQr', 1236, 448, 132, 12, '#2A2523', 'fruit'),
-      p('flamme',    980, 588, 84, -14, '#F7E9D8', 'fruit'),
-      p('burger',     10, 520, 200, -12, '', 'corner'),
-      p('tamponFeu', 1282, 34, 200, 20, '#2A2523', 'corner')
+      p('phFrites',      360, 120, 170, -10, '', 'fruit'),
+      p('phPiment',      950, 200, 170,   8, '', 'fruit'),
+      p('phBurger',      240, 430, 230,  -6, '', 'fruit'),
+      p('phFrites',     1230, 400, 170,  12, '', 'fruit'),
+      p('phPiment',      950, 580, 160, -14, '', 'fruit'),
+      p('phBurger',      -40, 550, 310, -10, '', 'corner'),
+      p('phFrites',     1270,   0, 240,  18, '', 'corner')
     ]
   },
   {
@@ -107,13 +124,13 @@ const DIAPOS = [
     bg: '#0F5A66', couleurMot: '#F2ECDF', ui: '#F2ECDF', puce: '#0F5A66', logo: 'blanc',
     cta: 'Voir la carte', ctaTxt: '#0F5A66',
     pieces: [
-      p('soleil',  388, 170, 104, 0, '', 'fruit'),
-      p('avion',   958, 228, 150, -14, '#E2B13C', 'fruit'),
-      p('globe',   296, 470, 132, -8, '', 'fruit'),
-      p('nuage',  1226, 578, 150, 0, '#F2ECDF', 'fruit'),
-      p('avion',   968, 600, 112, 18, '#C85A3F', 'fruit', true),
-      p('globe',   -16, 586, 255, 0, '', 'corner'),
-      p('nuage',  1262, 60, 230, 0, '#F2ECDF', 'corner')
+      p('phCitron',      370, 140, 150,   0, '', 'fruit'),
+      p('phPiment',      930, 200, 190, -12, '', 'fruit'),
+      p('phTacos',       240, 440, 240,  -8, '', 'fruit'),
+      p('phAvocat',     1230, 390, 170,  12, '', 'fruit'),
+      p('phCitron',      960, 580, 140,  18, '', 'fruit'),
+      p('phAvocat',      -40, 540, 300, -10, '', 'corner'),
+      p('phTacos',      1260,   0, 260,   0, '', 'corner')
     ]
   },
   {
@@ -121,13 +138,13 @@ const DIAPOS = [
     bg: '#63C4F5', couleurMot: '#1A365D', ui: '#1A365D', puce: '#63C4F5', logo: 'nuit',
     cta: 'Voir la carte', ctaTxt: '#63C4F5',
     pieces: [
-      p('shaker',   410, 160, 64, -10, '', 'fruit'),
-      p('haltere',  962, 236, 140, 12, '', 'fruit'),
-      p('bowl',     288, 476, 150, -8, '', 'fruit'),
-      p('shaker',  1262, 430, 74, 15, '', 'fruit'),
-      p('haltere',  966, 600, 128, -18, '', 'fruit'),
-      p('bowl',     -16, 600, 260, 0, '', 'corner'),
-      p('haltere', 1272, 50, 210, 20, '', 'corner')
+      p('phBanane',      350, 140, 190, -10, '', 'fruit'),
+      p('phAvocat',      950, 190, 170,  10, '', 'fruit'),
+      p('phPoke',        250, 440, 230,  -6, '', 'fruit'),
+      p('phBanane',     1220, 400, 180,  14, '', 'fruit', true),
+      p('phAvocat',      960, 580, 150, -16, '', 'fruit'),
+      p('phPoke',        -50, 560, 320,   0, '', 'corner'),
+      p('phBanane',     1260,   0, 250,  20, '', 'corner')
     ]
   },
   {
@@ -135,13 +152,13 @@ const DIAPOS = [
     bg: '#F6D365', couleurMot: '#5A3825', ui: '#5A3825', puce: '#F6D365', logo: 'nuit',
     cta: 'Voir la carte', ctaTxt: '#F6D365',
     pieces: [
-      p('etoile',   400, 180, 72, 0, '', 'fruit'),
-      p('bulle',    972, 226, 118, 10, '', 'fruit'),
-      p('tasse',    300, 462, 118, -8, '', 'fruit'),
-      p('nouveau', 1212, 478, 170, 12, '', 'fruit'),
-      p('bulle',    976, 596, 104, -15, '', 'fruit'),
-      p('bulle',     -6, 590, 245, 0, '', 'corner'),
-      p('etoile',  1290, 40, 180, 20, '', 'corner')
+      p('phLatte',       370, 140, 160,   0, '', 'fruit'),
+      p('phKanelbulle',  940, 190, 180,  10, '', 'fruit'),
+      p('phCookie',      250, 440, 210,  -8, '', 'fruit'),
+      p('phLatte',      1230, 410, 170,  10, '', 'fruit'),
+      p('phKanelbulle',  960, 580, 160, -14, '', 'fruit'),
+      p('phCookie',      -40, 560, 300,   0, '', 'corner'),
+      p('phKanelbulle', 1270,   0, 250,  20, '', 'corner')
     ]
   }
 ];

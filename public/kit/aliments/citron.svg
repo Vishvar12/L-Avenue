@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>
+<radialGradient id="pulpe" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F2FBC2"/><stop offset="1" stop-color="#B9DE5A"/></radialGradient>
+</defs>
+<circle cx="50" cy="50" r="46" fill="#3F8A26"/><circle cx="50" cy="50" r="41" fill="#E8F6C4"/><circle cx="50" cy="50" r="37" fill="url(#pulpe)"/>
+<g fill="#D7F08A" stroke="#F6FCE2" stroke-width="2.5" stroke-linejoin="round">
+<path d="M50 50 L50 17 A33 33 0 0 1 73 27 Z"/><path d="M50 50 L76 30 A33 33 0 0 1 83 52 Z"/><path d="M50 50 L82 56 A33 33 0 0 1 72 76 Z"/><path d="M50 50 L68 79 A33 33 0 0 1 46 83 Z"/><path d="M50 50 L41 82 A33 33 0 0 1 22 70 Z"/><path d="M50 50 L19 65 A33 33 0 0 1 18 42 Z"/><path d="M50 50 L20 37 A33 33 0 0 1 35 20 Z"/><path d="M50 50 L40 18 A33 33 0 0 1 46 17 Z"/></g>
+<circle cx="50" cy="50" r="4" fill="#F6FCE2"/>
+<path d="M16 40 A36 36 0 0 1 40 14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+</svg>

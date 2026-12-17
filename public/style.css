@@ -160,16 +160,17 @@
 /* =========================================================
    3. LE MANIFESTE
    ========================================================= */
-.manifeste { padding: 96px 6vw 24px; max-width: 1320px; margin: 0 auto; }
+/* Même marge que la barre des stands et les bandes : tous les textes partent de la même ligne à gauche */
+:root { --gouttiere: max(6vw, (100vw - 1320px) / 2); }
+.manifeste { padding: 96px var(--gouttiere) 24px; }
 .manifeste-texte {
   margin: 0;
-  max-width: 22em;
   font-weight: 900;
   font-stretch: 112%;
-  font-size: clamp(24px, 2.8vw, 42px);
+  font-size: clamp(26px, 3.3vw, 52px);
   line-height: 1.12;
   letter-spacing: -.015em;
-  text-wrap: balance;
+  text-wrap: pretty;  /* pas « balance » : les lignes vont jusqu’au bord droit */
 }
 .js .manifeste-texte .mot { color: rgba(31, 41, 55, .5); transition: color .5s; }  /* .5 = 3:1, lisible avant de s'allumer */
 .js .manifeste-texte .mot.allume { color: var(--nuit); }
@@ -178,15 +179,13 @@
    4. LES 5 RESTOS
    ========================================================= */
 .restos { position: relative; }
-.restos-tete { padding: 72px 6vw 28px; max-width: 1320px; margin: 0 auto; display: grid; gap: 14px 48px; align-items: end; }
+.restos-tete { padding: 72px var(--gouttiere) 28px; display: grid; gap: 14px 48px; align-items: end; }
 .titre-geant { font-size: clamp(30px, 4.2vw, 60px); }  /* 30 px mini : « UNE AVENUE, » tient sur un écran de 320 px */
 .ligne-mot { display: block; white-space: nowrap; }  /* une ligne par morceau : « Une avenue, » / « 5 stands. » */
 .js .titre-geant .ligne-mot, .js .titre-section { transition: opacity .9s var(--sortie), transform .9s var(--sortie); }
 .js .titre-geant:not(.vu) .ligne-mot { opacity: 0; transform: translateY(.5em) rotate(3deg); }
 .js .titre-geant .ligne-mot:nth-child(2) { transition-delay: .12s; }
 .js .titre-section:not(.vu) { opacity: 0; transform: translateY(.4em); }
-.restos-intro { max-width: 46ch; font-size: 16px; line-height: 1.55; color: var(--gris); margin: 0; }
-@media (min-width: 1000px) { .restos-tete { grid-template-columns: auto 1fr; } .restos-intro { justify-self: end; } }
 
 /* Barre collante : raccourcis vers les stands + filtres */
 .restos-barre {

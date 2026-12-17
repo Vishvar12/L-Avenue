@@ -130,7 +130,7 @@ function regrouperPourLeSite(lignes) {
       prix: l.prix, allergenes: l.allergenes, labels: l.labels, dispo: l.disponible
     });
   }
-  return plats;
+  return rangerParRubrique(plats);   // fonction d'app.js
 }
 
 // Une version passe-t-elle le filtre choisi en haut des cartes ?

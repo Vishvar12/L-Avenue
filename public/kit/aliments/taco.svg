@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 96"><defs>
+<linearGradient id="coque" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8D36A"/><stop offset="1" stop-color="#DE9A2A"/></linearGradient>
+</defs>
+<path d="M14 64 Q16 14 65 12 Q114 14 116 64" fill="none" stroke="#4F9C3A" stroke-width="16" stroke-linecap="round"/>
+<path d="M18 62 Q20 20 65 18 Q110 20 112 62" fill="none" stroke="#7CC35A" stroke-width="9" stroke-linecap="round"/>
+<g fill="#8E4A26"><circle cx="48" cy="22" r="5.5"/><circle cx="80" cy="20" r="5.5"/><circle cx="104" cy="42" r="5"/><circle cx="24" cy="46" r="5"/></g>
+<g fill="#E5462F"><circle cx="34" cy="30" r="6"/><circle cx="64" cy="16" r="6"/><circle cx="94" cy="28" r="6"/></g>
+<g fill="#FFF3D1"><rect x="40" y="26" width="10" height="3" rx="1.5" transform="rotate(-20 45 27)"/><rect x="72" y="26" width="10" height="3" rx="1.5" transform="rotate(15 77 27)"/></g>
+<path d="M6 86 Q10 28 65 26 Q120 28 124 86 Z" fill="url(#coque)"/>
+<path d="M18 74 Q24 42 52 34" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+<g fill="#C9862A" opacity=".7"><ellipse cx="44" cy="58" rx="3" ry="2"/><ellipse cx="72" cy="46" rx="3" ry="2"/><ellipse cx="94" cy="66" rx="3" ry="2"/><ellipse cx="60" cy="72" rx="3" ry="2"/><ellipse cx="104" cy="50" rx="2.5" ry="1.6"/></g>
+</svg>

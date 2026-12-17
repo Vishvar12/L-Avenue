@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 124"><defs>
+<linearGradient id="peau" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3E7A33"/><stop offset="1" stop-color="#1E3F1B"/></linearGradient>
+<radialGradient id="chair" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="#F4F7B0"/><stop offset=".7" stop-color="#C9E27A"/><stop offset="1" stop-color="#8FBF45"/></radialGradient>
+<radialGradient id="noyau" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#B57A45"/><stop offset="1" stop-color="#6A3E1E"/></radialGradient>
+</defs>
+<path d="M45 4 C70 4 86 40 86 72 C86 102 66 116 45 116 C24 116 4 102 4 72 C4 40 20 4 45 4 Z" fill="url(#peau)"/>
+<path d="M45 12 C65 12 78 44 78 72 C78 97 62 108 45 108 C28 108 12 97 12 72 C12 44 25 12 45 12 Z" fill="url(#chair)"/>
+<circle cx="45" cy="76" r="18" fill="url(#noyau)"/>
+<ellipse cx="39" cy="69" rx="5" ry="3.5" fill="#fff" opacity=".35" transform="rotate(-30 39 69)"/>
+<path d="M22 50 Q26 30 38 20" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".5"/>
+</svg>

@@ -338,7 +338,22 @@ function regrouperPlats(lignes) {
       dispo: l.disponible
     });
   }
-  return plats;
+  return rangerParRubrique(plats);
+}
+
+// Les plats d'une même rubrique côte à côte (sinon « Plats principaux » apparaît deux fois
+// quand l'API envoie un plat de cette rubrique après une autre). L'ordre des rubriques et des plats est gardé.
+function rangerParRubrique(plats) {
+  const ranges = [];
+  const vues = [];
+  for (let i = 0; i < plats.length; i++) {
+    if (vues.indexOf(plats[i].rubrique) !== -1) { continue; }
+    vues.push(plats[i].rubrique);
+    for (let j = i; j < plats.length; j++) {
+      if (plats[j].rubrique === plats[i].rubrique) { ranges.push(plats[j]); }
+    }
+  }
+  return ranges;
 }
 
 // Choisit la bonne route selon le filtre, puis affiche le menu reçu
