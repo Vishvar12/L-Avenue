@@ -245,7 +245,7 @@ function afficherPasseport(passeport) {
   let html = '';
   for (let i = 1; i <= sur; i++) {
     if (i <= passeport.tampons) {
-      html = html + '<li class="tampon tampon-pris"><span aria-hidden="true">✓</span><span class="sr-only">Tampon ' + i + ' : obtenu</span></li>';
+      html = html + '<li class="tampon tampon-pris"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="sr-only">Tampon ' + i + ' : obtenu</span></li>';
     } else {
       html = html + '<li class="tampon"><span aria-hidden="true">' + i + '</span><span class="sr-only">Tampon ' + i + ' : à gagner</span></li>';
     }

@@ -219,10 +219,13 @@ function annoncer(texte) {
   document.getElementById('live').textContent = texte;
 }
 
+// La coche (même dessin que sur le bouton « + » des plats)
+const ICONE_COCHE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
 // sansCoche : pour un message qui n'est pas une réussite (pas de ✓ devant)
 function toast(texte, sansCoche) {
   const t = document.getElementById('toast');
-  t.innerHTML = '<span class="ok" aria-hidden="true">✓</span>' + texte;
+  t.innerHTML = '<span class="ok">' + ICONE_COCHE + '</span>' + texte;
   if (sansCoche) { t.textContent = texte; }
   t.hidden = false;
   setTimeout(function () { t.hidden = true; }, 3200);

@@ -61,7 +61,7 @@
 }
 .tb-icone:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 .tb-icone:active { transform: scale(.94); }
-.tb-icone svg { width: 22px; height: 22px; }
+.tb-icone svg { width: var(--i-grand); height: var(--i-grand); }
 .tb-compte {
   position: absolute;
   top: -6px;
@@ -410,7 +410,7 @@ body:has(.topbar.tb-cache) .restos-barre { top: 0; }
 }
 .voir-tout:hover { border-color: var(--encre); background: color-mix(in srgb, var(--encre) 8%, transparent); }
 .voir-tout:active { transform: scale(.97); }
-.voir-tout svg { width: 18px; height: 18px; transition: transform .26s var(--sortie); }
+.voir-tout svg { width: var(--i-petit); height: var(--i-petit); transition: transform .26s var(--sortie); }
 .voir-tout[aria-expanded="true"] svg { transform: rotate(180deg); }
 .carte-vide { padding: 24px; border-radius: 18px; background: var(--doux); }
 
@@ -529,7 +529,8 @@ body:has(.topbar.tb-cache) .restos-barre { top: 0; }
 .vote-choix:hover { transform: translateX(8px); border-color: var(--accent); }
 .vote-pays { font-family: 'Limelight', 'Instrument Serif', serif; font-size: clamp(28px, 3vw, 40px); line-height: 1; }
 .vote-plat { grid-column: 1; font-size: 15px; opacity: .85; }
-.vote-pc { grid-column: 2; grid-row: 1 / span 2; font: 700 15px 'Space Mono', monospace; }
+.vote-pc { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 6px; font: 700 15px 'Space Mono', monospace; }
+.vote-pc svg { width: var(--i-petit); height: var(--i-petit); }
 .vote-barre { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .vote-choix { isolation: isolate; }
 .vote-barre i { position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 1s var(--rideau); }
@@ -636,7 +637,7 @@ body:has(.topbar.tb-cache) .restos-barre { top: 0; }
 .appbar-logo img { width: 54px; height: 40px; object-fit: contain; }
 .icone-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 1.5px solid var(--ligne); border-radius: 50%; background: #fff; transition: transform .25s var(--ressort); }
 .icone-btn:hover { transform: translateX(-3px); }
-.icone-btn svg { width: 22px; height: 22px; }
+.icone-btn svg { width: var(--i-grand); height: var(--i-grand); }
 .pastille { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1.5px solid currentColor; border-radius: 999px; font: 600 12px var(--mono); text-decoration: none; white-space: nowrap; }
 .pastille-table { background: var(--rose); border-color: var(--rose); color: var(--nuit); }
 a.pastille { min-height: 44px; }

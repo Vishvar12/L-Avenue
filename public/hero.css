@@ -158,7 +158,7 @@
   display: grid;
   place-items: center;
 }
-.av-arrow svg { width: calc(28 * var(--n)); height: calc(28 * var(--n)); transition: transform .25s; }
+.av-arrow svg { width: var(--i-grand); height: var(--i-grand); transition: transform .25s; }
 .av-prev { left: calc(36 * var(--n)); }
 .av-next { right: calc(36 * var(--n)); }
 .av-prev:hover svg { transform: translateX(-4px); }
@@ -189,7 +189,7 @@
   place-items: center;
   border-radius: 50%;
 }
-.av-pause svg { grid-area: 1 / 1; width: 18px; height: 18px; }
+.av-pause svg { grid-area: 1 / 1; width: var(--i-moyen); height: var(--i-moyen); }
 .av-pause .i-lecture, .av-pause[aria-pressed="true"] .i-pause { display: none; }
 .av-pause[aria-pressed="true"] .i-lecture { display: block; }
 

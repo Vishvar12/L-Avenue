@@ -221,7 +221,8 @@ body { background: #fff; }
   font: 600 16px var(--mono);
 }
 /* Case tamponnée : rose avec texte bleu nuit (jamais du texte rose sur blanc) */
-.tampon-pris { border: 2px solid var(--nuit); background: var(--rose); color: var(--nuit); font-size: 20px; animation: tampon .5s var(--ressort) both; }
+.tampon-pris svg { width: var(--i-grand); height: var(--i-grand); }
+.tampon-pris { border: 2px solid var(--nuit); background: var(--rose); color: var(--nuit); animation: tampon .5s var(--ressort) both; }
 @keyframes tampon { from { transform: scale(1.6) rotate(-14deg); opacity: 0; } }
 .passeport-regle { margin: 0; color: var(--gris); font-size: 14px; }
 .passeport-offerts { margin: 12px 0 0; padding: 8px 14px; border-radius: 999px; background: var(--rose); color: var(--nuit); font-weight: 800; display: inline-block; }

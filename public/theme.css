@@ -187,14 +187,15 @@ svg.pi { width: 13px; height: 12px; }
   animation: toast-entre .5s var(--ressort);
 }
 .toast .ok { width: 28px; height: 28px; border-radius: 50%; background: var(--rose); color: var(--nuit); display: grid; place-items: center; flex: none; }
+.toast .ok svg { width: 16px; height: 16px; }
 @keyframes toast-entre { from { opacity: 0; transform: translate(-50%, 30px) scale(.9); } }
 /* Sur mobile, le toast passe au-dessus de la barre « Voir le panier » */
 @media (max-width: 899px) { .toast { bottom: 86px; width: min(92vw, 420px); } }
 
 /* Pictos « sans gluten » et « fait maison » (kit des chartes) : le SVG sert de masque,
    le picto prend la couleur du texte (lisible sur tous les fonds des stands) */
-.pictos-plat { display: inline-flex; align-items: center; gap: 6px; vertical-align: -2px; }
-.pi-masque { display: inline-block; width: 17px; height: 17px; flex: none; background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+.pictos-plat { display: inline-flex; align-items: center; gap: 6px; vertical-align: -4px; }
+.pi-masque { display: inline-block; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
 .pi-feuille { width: auto; height: 14px; }
 
 /* ---------- Mouvement réduit : on coupe les animations ---------- */
@@ -202,3 +203,14 @@ svg.pi { width: 13px; height: 12px; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .js .apparait { opacity: 1; transform: none; }
 }
+
+/* =========================================================
+   Icônes : un seul jeu pour tout le site
+   - trait de 2 px à l'écran, bouts arrondis, quelle que soit la taille de l'icône (non-scaling-stroke)
+   - trois tailles seulement : 16 px (dans le texte), 20 px (boutons), 24 px (barres)
+   - les grandes illustrations (cloche, cartes Infos, panier vide) gardent un trait proportionnel
+   ========================================================= */
+:root { --i-petit: 16px; --i-moyen: 20px; --i-grand: 24px; }
+svg[stroke="currentColor"] :is(path, circle, rect, line, polyline) { stroke-width: 2px; vector-effect: non-scaling-stroke; }
+:is(.tel-cloche, .info-carte, .panier-vide, .ring, .choix-table-qr, .tel-code) svg :is(path, circle, rect, line, polyline),
+svg:is(.choix-table-qr, .tel-code) :is(path, circle, rect, line, polyline) { vector-effect: none; stroke-width: 2px; }

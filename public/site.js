@@ -535,7 +535,7 @@ document.getElementById('voteSite').addEventListener('click', function (e) {
     const elu = tous[i] === choix;
     tous[i].setAttribute('aria-pressed', String(elu));
     if (elu) {
-      tous[i].querySelector('.vote-pc').textContent = 'Ton vote ✓';
+      tous[i].querySelector('.vote-pc').innerHTML = 'Ton vote ' + ICONE_COCHE;
     } else {
       tous[i].querySelector('.vote-pc').textContent = '';
     }
