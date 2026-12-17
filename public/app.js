@@ -1308,6 +1308,15 @@ document.getElementById('menuBtn').addEventListener('click', function () {
   document.body.classList.toggle('menu-ouvert', ouvert);
   this.setAttribute('aria-expanded', String(ouvert));
 });
+// Échap ferme le menu mobile et rend le focus au bouton (accessibilité clavier)
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && document.body.classList.contains('menu-ouvert')) {
+    document.getElementById('nav').classList.remove('open');
+    document.body.classList.remove('menu-ouvert');
+    document.getElementById('menuBtn').setAttribute('aria-expanded', 'false');
+    document.getElementById('menuBtn').focus();
+  }
+});
 
 /* ---------- 15. Démarrage ---------- */
 // Les textes qui dépendent de la table (titre, pastille, liens « Mon compte »)

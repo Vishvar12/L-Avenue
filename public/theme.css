@@ -67,7 +67,8 @@ a { color: inherit; }
 p, li { text-wrap: pretty; }  /* évite un mot seul en fin de paragraphe */
 [hidden] { display: none !important; }
 /* Anneau de focus en bleu nuit (le rose sur blanc ne fait que 2,8:1) ; dans un stand, il prend la couleur du texte du stand */
-:focus-visible { outline: 3px solid var(--nuit); outline-offset: 3px; border-radius: 6px; }
+/* Anneau à deux couleurs (bleu nuit + liseré blanc) : visible sur fond clair comme sur fond de couleur (violet, rouge…) */
+:focus-visible { outline: 3px solid var(--nuit); outline-offset: 3px; box-shadow: 0 0 0 3px #fff; border-radius: 6px; }
 :is(.t-yoru, .t-braises, .t-escale, .t-spot, .t-fika, .t-fizz) :focus-visible { outline-color: var(--encre); }
 ::selection { background: var(--rose); color: var(--nuit); }
 
@@ -128,7 +129,7 @@ p, li { text-wrap: pretty; }  /* évite un mot seul en fin de paragraphe */
 .bouton-contour { --b-fond: transparent; --b-txt: currentColor; box-shadow: inset 0 0 0 2px currentColor; --b-vague: rgba(127, 127, 127, .14); }
 .bouton-stand { --b-fond: var(--btn); --b-txt: var(--btn-txt); }
 .bouton-plein { width: 100%; }
-.bouton-petit { min-height: 40px; padding: 0 16px; font-size: 14px; }
+.bouton-petit { min-height: 44px; padding: 0 16px; font-size: 14px; }
 .bouton svg { width: 20px; height: 20px; flex: none; }
 
 /* ---------- Champs de formulaire ---------- */
