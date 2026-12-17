@@ -83,12 +83,12 @@ function creneauxDuJour() {
 // Les plats, eux, sont chargés depuis l'API (plats: [] au départ).
 // cat : catégorie (signalétique) ; tag : baseline du menu (libellés validés par le groupe, v3)
 const RESTOS = {
-  yoru:    { id: 1, num: 'N°1', cat: 'Asie de nuit',    logo: 'YORU',      tag: '6 pays · 12 plats · 3 versions', attente: 12, info: 'Japon, Chine, Corée, Thaïlande, Vietnam, Indonésie', plats: [] },
-  braises: { id: 2, num: 'N°2', cat: 'Burgers',         logo: 'BRAISES',   tag: 'Smash & grill',                  attente: 8,  info: 'Smash burgers et bowls',          plats: [] },
-  escale:  { id: 3, num: 'N°3', cat: 'Cuisine votée',   logo: 'L\'Escale', tag: 'Lignes gourmandes',              attente: 10, info: 'Vol ESC 01 : Mexique',             plats: [] },
-  spot:    { id: 4, num: 'N°4', cat: 'Sport',           logo: 'SPOT',      tag: 'Fuel · bowls · shakes',          attente: 6,  info: 'Partenariat salles de sport : −10 % avec ta carte de salle', plats: [] },
-  fika:    { id: 5, num: 'N°5', cat: 'Café & desserts', logo: 'fika',      tag: 'Kaffe & bullar',                 attente: 3,  info: 'Café, bullar et douceurs',         plats: [] },
-  fizz:    { id: 6, num: 'Bar', cat: 'Bar central',     logo: 'Fizz',      tag: 'Sans alcool & bubble tea',       attente: 3,  info: 'Au centre de la halle',            plats: [] }
+  yoru:    { id: 1, num: 'N°1', cat: 'Asie de nuit',    logo: 'YORU',      tag: '6 pays · 12 plats · 3 versions', info: 'Japon, Chine, Corée, Thaïlande, Vietnam, Indonésie', plats: [] },
+  braises: { id: 2, num: 'N°2', cat: 'Burgers',         logo: 'BRAISES',   tag: 'Smash & grill', info: 'Smash burgers et bowls',          plats: [] },
+  escale:  { id: 3, num: 'N°3', cat: 'Cuisine votée',   logo: 'L\'Escale', tag: 'Lignes gourmandes', info: 'Vol ESC 01 : Mexique',             plats: [] },
+  spot:    { id: 4, num: 'N°4', cat: 'Sport',           logo: 'SPOT',      tag: 'Fuel · bowls · shakes', info: 'Partenariat salles de sport : −10 % avec ta carte de salle', plats: [] },
+  fika:    { id: 5, num: 'N°5', cat: 'Café & desserts', logo: 'fika',      tag: 'Kaffe & bullar', info: 'Café, bullar et douceurs',         plats: [] },
+  fizz:    { id: 6, num: 'Bar', cat: 'Bar central',     logo: 'Fizz',      tag: 'Sans alcool & bubble tea', info: 'Au centre de la halle',            plats: [] }
 };
 const ORDRE = ['yoru', 'braises', 'escale', 'spot', 'fika', 'fizz'];
 
@@ -111,10 +111,10 @@ function oublierSuivi() {
 
 /* ---------- 2. L'état de l'application ---------- */
 const etat = {
-  resto: '',          // stand affiché dans le menu ('' = pas encore choisi)
+  standVise: '',      // stand à montrer en arrivant dans l'appli depuis le site ('' = aucun)
+  menuCharge: false,  // les 6 cartes sont demandées à l'API la première fois qu'on ouvre l'appli
+  numero: 0,          // numéro de la dernière demande de cartes (une réponse trop ancienne est ignorée)
   filtre: 'tout',     // tout, veggie, vegan, sansgluten, petitprix (les mêmes 5 filtres que sur le site)
-  chargement: false,  // true pendant un appel à l'API
-  erreurMenu: '',     // message si l'API ne répond pas
   panier: [],         // lignes : { platId, resto, nom, regime, kcal, prot, prix, qte }
   commande: null,     // créée au paiement : { id, code, table, retrait, groupes }
   retraitPrenom: '',  // click & collect : le prénom appelé au comptoir
@@ -273,25 +273,15 @@ function lireReponse(reponse) {
   });
 }
 
-/* ---------- 5. Commande : liste des restos ---------- */
-function afficherRestos() {
-  let html = '';
+/* ---------- 5. Commande : la barre des stands (un raccourci vers chaque carte) ---------- */
+function barreStands() {
+  let html = '<nav class="barre-stands" aria-label="Aller à un stand">';
   for (let i = 0; i < ORDRE.length; i++) {
     const cle = ORDRE[i];
-    const r = RESTOS[cle];
-    let actif = 'false';
-    if (cle === etat.resto) { actif = 'true'; }
-    let adresse = r.num + ' · ' + r.cat;
-    if (cle === 'fizz') { adresse = r.cat; }
-    html += '<button type="button" class="resto-row t-' + cle + '" data-resto="' + cle + '" aria-current="' + actif + '">' +
-      devanture(cle, 'resto-dev') +
-      '<span class="r-info"><span class="etiquette">' + adresse + '</span>' +
-      '<span class="r-name nom-stand">' + r.logo + '</span><span class="r-txt">' + r.tag + '</span></span>' +
-      '<span class="r-meta">≈ ' + r.attente + ' min</span></button>';
+    html += '<button type="button" class="resto-row t-' + cle + '" data-resto="' + cle + '">' +
+      devanture(cle, 'resto-dev') + '<span class="r-name nom-stand">' + RESTOS[cle].logo + '</span></button>';
   }
-  document.getElementById('restoList').innerHTML = html;
-  // Aucun stand choisi : grandes tuiles. Un stand choisi : les tuiles deviennent une barre de raccourcis.
-  document.getElementById('order').classList.toggle('stand-choisi', etat.resto !== '');
+  return html + '</nav>';
 }
 
 /* ---------- 6. Charger un menu depuis l'API ---------- */
@@ -353,13 +343,8 @@ function rangerParRubrique(plats) {
   return ranges;
 }
 
-// Choisit la bonne route selon le filtre, puis affiche le menu reçu
-function chargerMenu() {
-  if (etat.resto === '') {
-    afficherMenu();
-    return;
-  }
-  const r = RESTOS[etat.resto];
+// La route de la carte d'un stand, selon le filtre choisi
+function adresseMenu(r) {
   let adresse = API + '/stands/' + r.id + '/menu';
   if (etat.filtre === 'veggie') {
     adresse = API + '/menus?stand=' + r.id + '&label=vegetarien';
@@ -375,51 +360,72 @@ function chargerMenu() {
   if (etat.filtre === 'sansgluten') {
     adresse = API + '/menus?stand=' + r.id + '&label=sans_gluten';
   }
+  return adresse;
+}
 
-  etat.chargement = true;
-  etat.erreurMenu = '';
+// Demande les 6 cartes à l'API : chaque stand s'affiche dès que sa carte arrive
+function chargerMenu() {
+  etat.numero++;
+  for (let i = 0; i < ORDRE.length; i++) {
+    RESTOS[ORDRE[i]].etat = 'chargement';
+  }
   afficherMenu();
+  for (let i = 0; i < ORDRE.length; i++) {
+    chargerUnStand(ORDRE[i], etat.numero);
+  }
+}
 
-  fetch(adresse)
+function chargerUnStand(cle, numero) {
+  const r = RESTOS[cle];
+  fetch(adresseMenu(r))
     .then(lireReponse)
     .then(function (donnees) {
+      if (numero !== etat.numero) { return; }   // le filtre a changé entre-temps : cette réponse est périmée
       r.plats = regrouperPlats(donnees.plats);
-      etat.chargement = false;
-      afficherMenu();
+      r.etat = 'ok';
+      afficherStand(cle);
     })
     .catch(function (erreur) {
-      etat.chargement = false;
+      if (numero !== etat.numero) { return; }
       console.warn(erreur);
-      etat.erreurMenu = 'La carte ne se charge pas. Vérifie ta connexion au Wi-Fi de L\'Avenue, puis réessaie.';
-      afficherMenu();
+      r.etat = 'erreur';
+      afficherStand(cle);
     });
 }
 
-/* ---------- 7. Commande : afficher le menu d'un resto ---------- */
+/* ---------- 7. Commande : afficher les cartes de tous les stands ---------- */
 function afficherMenu() {
-  const cle = etat.resto;
-  if (cle === '') {
-    document.getElementById('menu').innerHTML = '<p class="empty">Choisis un stand dans la liste pour voir sa carte.</p>';
-    return;
+  let html = barreStands();
+  for (let i = 0; i < ORDRE.length; i++) {
+    const cle = ORDRE[i];
+    html += '<section class="menu-stand t-' + cle + '" id="appcarte-' + cle + '" data-stand="' + cle + '" aria-label="Carte ' + RESTOS[cle].logo + '">' +
+      contenuStand(cle) + '</section>';
   }
+  document.getElementById('menu').innerHTML = html;
+}
+
+// Redessine un seul stand (sa carte vient d'arriver)
+function afficherStand(cle) {
+  document.getElementById('appcarte-' + cle).innerHTML = contenuStand(cle);
+}
+
+function contenuStand(cle) {
   const r = RESTOS[cle];
-  let html = '<div class="menu-stand t-' + cle + '"><div class="menu-banner">' + devanture(cle, 'menu-dev') +
+  let html = '<div class="menu-banner">' + devanture(cle, 'menu-dev') +
     '<div class="menu-banner-in"><span class="etiquette">' + r.num + ' · ' + r.tag + '</span>' +
     '<span class="nom-stand menu-nom">' + r.logo + '</span>' +
-    '<span class="meta">≈ ' + r.attente + ' min · valeurs indicatives par portion</span></div></div>';
+    '<span class="meta">Valeurs indicatives par portion</span></div></div>';
 
   if (cle === 'yoru') {
     html += '<p class="daily"><b>Tous les jours :</b> Japon, Corée, Vietnam, Thaïlande, Chine et Indonésie.</p>';
   }
 
-  if (etat.chargement) {
-    document.getElementById('menu').innerHTML = html + '<div class="items"><div class="item item-fantome"></div><div class="item item-fantome"></div><div class="item item-fantome"></div></div></div>';
-    return;
+  if (r.etat === 'chargement') {
+    return html + '<div class="items"><div class="item item-fantome"></div><div class="item item-fantome"></div><div class="item item-fantome"></div></div>';
   }
-  if (etat.erreurMenu !== '') {
-    document.getElementById('menu').innerHTML = html + '<div class="empty"><p>' + etat.erreurMenu + '</p>' +
-      '<button type="button" class="bouton bouton-petit" data-reessayer>Réessayer</button></div></div>';
-    return;
+  if (r.etat === 'erreur') {
+    return html + '<div class="empty"><p>La carte ne se charge pas. Vérifie ta connexion au Wi-Fi de L\'Avenue, puis réessaie.</p>' +
+      '<button type="button" class="bouton bouton-petit" data-reessayer="' + cle + '">Réessayer</button></div>';
   }
 
   html += '<div class="items">';
@@ -474,8 +480,7 @@ function afficherMenu() {
   if (nbAffiches === 0) {
     html += '<p class="empty">Rien ici avec ce filtre. Essaie « Tout » ou un autre stand.</p>';
   }
-  html += '</div>';
-  document.getElementById('menu').innerHTML = html;
+  return html;
 }
 
 // Quelle version est choisie dans une carte plat ?
@@ -512,16 +517,17 @@ function peutAjouter() {
 
 function ajouter(carte, bouton) {
   if (!peutAjouter()) { return; }
+  const cle = carte.closest('.menu-stand').dataset.stand;
   const p = Number(carte.dataset.plat);
   const v = versionChoisie(carte);
-  const plat = RESTOS[etat.resto].plats[p];
+  const plat = RESTOS[cle].plats[p];
   const ver = plat.versions[v];
   const erreur = carte.querySelector('.item-error');
 
   // Plat en rupture (disponible = 0 dans la base) : message d'erreur, pas d'ajout
   if (ver.dispo === false) {
     erreur.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5v.2"/></svg>' +
-      '<span>' + plat.nom + ' · ' + ver.nom + ' n\'est plus dispo chez ' + RESTOS[etat.resto].logo + '. Choisis une autre version ?</span>';
+      '<span>' + plat.nom + ' · ' + ver.nom + ' n\'est plus dispo chez ' + RESTOS[cle].logo + '. Choisis une autre version ?</span>';
     erreur.hidden = false;
     carte.classList.remove('secoue');
     void carte.offsetWidth; // relance l'animation
@@ -544,7 +550,7 @@ function ajouter(carte, bouton) {
     // On recopie ce qu'il faut afficher : le panier ne dépend plus du menu affiché (qui change avec les filtres)
     let nom = plat.nom;
     if (plat.versions.length > 1) { nom = plat.nom + ' · ' + ver.nom; }
-    etat.panier.push({ platId: ver.id, resto: etat.resto, nom: nom, regime: ver.regime, kcal: ver.kcal, prot: ver.prot, prix: ver.prix, qte: 1, type: plat.type, allergenes: ver.allergenes });
+    etat.panier.push({ platId: ver.id, resto: cle, nom: nom, regime: ver.regime, kcal: ver.kcal, prot: ver.prot, prix: ver.prix, qte: 1, type: plat.type, allergenes: ver.allergenes });
   }
 
   // Le + devient ✓ un instant (même effet que sur le site)
@@ -634,7 +640,7 @@ function afficherPanier(message) {
     }
     if (lignes !== '') {
       nbRestos++;
-      html += '<div class="cart-group t-' + cle + '"><div class="cart-group-head">' + logoStand(cle) + '<span class="etiquette">Retrait ' + RESTOS[cle].num + ' · ≈ ' + RESTOS[cle].attente + ' min</span></div>' + lignes + '</div>';
+      html += '<div class="cart-group t-' + cle + '"><div class="cart-group-head">' + logoStand(cle) + '<span class="etiquette">Retrait ' + RESTOS[cle].num + '</span></div>' + lignes + '</div>';
     }
   }
 
@@ -979,7 +985,7 @@ function afficherSuivi() {
 
     let comptoir = 'au ' + r.num;
     if (g.resto === 'fizz') { comptoir = 'au bar Fizz'; }
-    let message = 'En cuisine · encore ≈ ' + r.attente + ' min';
+    let message = 'En cuisine';
     if (etape === 0) { message = 'Le stand a bien reçu ta commande'; }
     if (etape === 2) { message = 'Prête ! Viens la chercher ' + comptoir; }
     if (etape === 3) { message = 'Récupérée. Bon appétit !'; }
@@ -1126,6 +1132,8 @@ function fermerPret() {
 
 /* ---------- 13. Navigation ---------- */
 function allerA(etape) {
+  // Il n'y a plus d'étape « liste des stands » : les 6 cartes sont sur la même page
+  if (etape === 'restos') { etape = 'menu'; }
   document.getElementById('order').dataset.step = etape;
   window.scrollTo({ top: 0, behavior: 'instant' });
   majPanier(false);
@@ -1160,12 +1168,34 @@ function appliquerVue(vue) {
     commande.hidden = true;
   }
   window.scrollTo({ top: 0, behavior: 'instant' });
+  // Les cartes sont demandées à l'API la première fois qu'on ouvre l'appli
+  if (vue === 'order' && !etat.menuCharge) {
+    etat.menuCharge = true;
+    chargerMenu();
+  }
+  // Arrivée depuis un stand du site : on descend directement à sa carte
+  if (vue === 'order' && etat.standVise !== '') {
+    allerAuStand(etat.standVise, false);
+    etat.standVise = '';
+  }
+}
+
+// Fait défiler la page jusqu'à la carte d'un stand (le CSS laisse la place sous les barres collées en haut)
+function allerAuStand(cle, doucement) {
+  const carte = document.getElementById('appcarte-' + cle);
+  if (!carte) { return; }
+  let comportement = 'instant';
+  if (doucement && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) { comportement = 'smooth'; }
+  carte.scrollIntoView({ behavior: comportement, block: 'start' });
 }
 
 function ouvrirResto(cle) {
-  etat.resto = cle;
-  afficherRestos();
-  chargerMenu();
+  // Déjà dans l'appli (clic sur la barre des stands) : on glisse jusqu'à la carte
+  if (!document.getElementById('order').hidden) {
+    allerAuStand(cle, true);
+    return;
+  }
+  etat.standVise = cle;
   changerVue('order');
   allerA('menu');
 }
@@ -1207,7 +1237,14 @@ document.addEventListener('click', function (e) {
   if (cible.closest('[data-payer]')) { payer(); return; }
 
   // La carte ne s'est pas chargée : on réessaie
-  if (cible.closest('[data-reessayer]')) { chargerMenu(); return; }
+  const reessayer = cible.closest('[data-reessayer]');
+  if (reessayer) {
+    const cle = reessayer.dataset.reessayer;
+    RESTOS[cle].etat = 'chargement';
+    afficherStand(cle);
+    chargerUnStand(cle, etat.numero);
+    return;
+  }
 
   // Suivi
   const recup = cible.closest('[data-recupere]');
@@ -1228,7 +1265,7 @@ function nouvelleCommande() {
 document.getElementById('menu').addEventListener('change', function (e) {
   const carte = e.target.closest('.item');
   if (!carte) { return; }
-  const plat = RESTOS[etat.resto].plats[Number(carte.dataset.plat)];
+  const plat = RESTOS[carte.closest('.menu-stand').dataset.stand].plats[Number(carte.dataset.plat)];
   const v = plat.versions[Number(e.target.value)];
   carte.querySelector('.item-badge').innerHTML = badge(v.kcal, v.prot);
   carte.querySelector('.item-allergenes').innerHTML = texteAllergenes(v.allergenes);
@@ -1239,7 +1276,6 @@ document.getElementById('backBtn').addEventListener('click', function () {
   const etape = document.getElementById('order').dataset.step;
   const telephone = window.matchMedia('(max-width: 899px)').matches;
   if (telephone && etape === 'cart') { allerA('menu'); return; }
-  if (telephone && etape === 'menu') { allerA('restos'); return; }
   changerVue('site');
 });
 // Le logo de l'appli ramène au site sans recharger la page (la commande en cours reste suivie)
@@ -1368,7 +1404,5 @@ document.getElementById('cart').addEventListener('input', function (e) {
 document.getElementById('cart').addEventListener('change', function (e) {
   if (e.target.id === 'retraitHeure') { etat.retraitHeure = e.target.value; }
 });
-afficherRestos();
-chargerMenu();
 majPanier(false);
 reprendreSuivi();

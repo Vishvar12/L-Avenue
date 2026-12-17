@@ -203,9 +203,10 @@ const scene = {
   actuelle: 0,
   survol: false,          // souris sur l'accueil ou focus dedans : le défilement automatique attend
   pauseManuelle: false,   // bouton pause (WCAG 2.2.2 : on peut arrêter ce qui bouge tout seul)
-  enCours: false,         // vrai pendant une transition : les clics sont ignorés
+  enCours: false,         // vrai pendant une transition : un clic sur une flèche attend la fin (scene.suite)
   prochain: Date.now() + 60000, // heure du prochain passage automatique (fixée au démarrage)
   u: 1,                   // taille d'une unité du cadre, en pixels
+  suite: null,            // flèche cliquée pendant une transition : jouée juste après
   mobile: false,
   diapos: [],             // les éléments <section> des diapos
 };
@@ -388,18 +389,22 @@ function placerSoulignement(anime) {
   }
 }
 
+// Fond de la barre du haut pour une diapo : sa couleur, ou la version plus foncée si le contraste l'exige
+function couleurBarre(d) {
+  if (d.barre) { return d.barre; }
+  return d.bg;
+}
+
 function appliquerCouleurs(i) {
   const d = DIAPOS[i];
-  hero.dataset.diapo = d.police;   // sert au CSS (ex. fond plus foncé sous les onglets de Braises)
+  hero.dataset.univers = d.police;   // sert au CSS (ex. fond plus foncé sous les onglets de Braises)
   hero.style.backgroundColor = d.bg;
   hero.style.setProperty('--ui', d.ui);
   // La barre du haut (dans site.js / style.css) prend les mêmes couleurs que la diapo
   document.documentElement.style.setProperty('--hero-ui', d.ui);
   document.documentElement.style.setProperty('--hero-bg', d.bg);
   // Fond de la barre du haut : la couleur de la diapo, ou une version plus foncée si le contraste l'exige
-  let barre = d.bg;
-  if (d.barre) { barre = d.barre; }
-  document.documentElement.style.setProperty('--hero-barre', barre);
+  document.documentElement.style.setProperty('--hero-barre', couleurBarre(d));
   // Texte du bouton « Commander » de la barre : même couleur que le bouton de la diapo (AA vérifié)
   document.documentElement.style.setProperty('--hero-cta-txt', d.ctaTxt);
   // Deux logos superposés : on montre celui qui se lit sur ce fond
@@ -454,13 +459,14 @@ function allerDiapo(cible, sens) {
   if (scene.enCours || cible === scene.actuelle) { return; }
   const avant = scene.diapos[scene.actuelle];
   const apres = scene.diapos[cible];
+  const indexAvant = scene.actuelle;
   scene.actuelle = cible;
   scene.prochain = Date.now() + AUTO;
   placerSoulignement(true);
-  appliquerCouleurs(cible);
 
   // Sans animation : on change tout de suite
   if (mouvementReduit) {
+    appliquerCouleurs(cible);
     avant.classList.remove('is-current');
     apres.classList.add('is-current');
     return;
@@ -470,10 +476,33 @@ function allerDiapo(cible, sens) {
   apres.classList.add('is-next');
   const largeur = 1440 * scene.u;
   const debut = performance.now();
+  // La barre du haut change de couleur avec le rideau (même coupure que la diapo), pas avant
+  const barreAvant = couleurBarre(DIAPOS[indexAvant]);
+  const barreApres = couleurBarre(DIAPOS[cible]);
+  let couleursFaites = false;
 
   function image(maintenant) {
     const t = (maintenant - debut) / DUREE;
     const c = recouvrement(t);
+
+    // Les couleurs de l'interface (barre, onglets, flèches) passent quand le rideau est à la moitié
+    if (!couleursFaites && c >= 0.5) {
+      appliquerCouleurs(cible);
+      couleursFaites = true;
+    }
+    // Fond de la barre du haut : l'ancienne couleur d'un côté de la coupure, la nouvelle de l'autre
+    const racine = document.documentElement.style;
+    if (t < 1) {
+      let coupe = (1 - c) * 100;     // en avançant, le rideau arrive par la droite
+      let degrade = 'linear-gradient(90deg, ' + barreAvant + ' ' + coupe.toFixed(2) + '%, ' + barreApres + ' ' + coupe.toFixed(2) + '%)';
+      if (sens < 0) {
+        coupe = c * 100;             // en reculant, il arrive par la gauche
+        degrade = 'linear-gradient(90deg, ' + barreApres + ' ' + coupe.toFixed(2) + '%, ' + barreAvant + ' ' + coupe.toFixed(2) + '%)';
+      }
+      racine.setProperty('--hero-degrade', degrade);
+    } else {
+      racine.removeProperty('--hero-degrade');
+    }
 
     // L'ancienne diapo est recouverte (vers la gauche si on avance) et glisse un peu
     if (t < 1) {
@@ -502,17 +531,25 @@ function allerDiapo(cible, sens) {
       apres.classList.add('is-current');
       nettoyer(apres);
       scene.enCours = false;
+      // Un clic sur une flèche pendant le mouvement est gardé et joué à la fin
+      if (scene.suite) {
+        const suite = scene.suite;
+        scene.suite = null;
+        suite();
+      }
     }
   }
   requestAnimationFrame(image);
 }
 
 function suivante() {
+  if (scene.enCours) { scene.suite = suivante; return; }
   let i = scene.actuelle + 1;
   if (i >= DIAPOS.length) { i = 0; }
   allerDiapo(i, 1);
 }
 function precedente() {
+  if (scene.enCours) { scene.suite = precedente; return; }
   let i = scene.actuelle - 1;
   if (i < 0) { i = DIAPOS.length - 1; }
   allerDiapo(i, -1);
@@ -562,7 +599,7 @@ function entree() {
 
 /* ---------- 10. Les événements ---------- */
 hero.addEventListener('click', function (e) {
-  const onglet = e.target.closest('[data-diapo]');
+  const onglet = e.target.closest('#avTabs [data-diapo]');
   if (onglet) {
     actionUtilisateur();
     const i = Number(onglet.dataset.diapo);

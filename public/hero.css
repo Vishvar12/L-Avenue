@@ -139,7 +139,7 @@
 /* Onglets toujours opaques (contraste AA) : l'onglet actif est signalé par le trait dessous */
 .av-tabs button { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 calc(10 * var(--n)); white-space: nowrap; }
 /* Diapo Braises : fond rouge foncé sous les onglets, pour que le texte blanc passe AA */
-.av-hero[data-diapo="braises"] .av-tabs { background: #BF3220; border-radius: 999px; padding-inline: 18px; transition: background-color .6s; }
+.av-hero[data-univers="braises"] .av-tabs { background: #BF3220; border-radius: 999px; padding-inline: 18px; transition: background-color .6s; }
 .av-line {
   position: absolute;
   left: 0;

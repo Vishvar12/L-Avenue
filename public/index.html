@@ -7,10 +7,10 @@
   <meta name="description" content="5 stands, un bar sans alcool et 400 places à deux pas de la gare de Melun. Viande, veggie ou vegan : commande depuis ta table ou en click &amp; collect.">
   <meta name="theme-color" content="#F16FAA">
   <link rel="icon" href="kit/00-LAvenue/lavenue-logo-rose.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="fonts/fonts.css?v=32">
-  <link rel="stylesheet" href="theme.css?v=32">
-  <link rel="stylesheet" href="hero.css?v=32">
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="fonts/fonts.css?v=35">
+  <link rel="stylesheet" href="theme.css?v=35">
+  <link rel="stylesheet" href="hero.css?v=35">
+  <link rel="stylesheet" href="style.css?v=35">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -231,7 +231,7 @@
   </div>
 
   <!-- ============ VUE 2 : L'APPLI DE COMMANDE ============ -->
-  <div id="order" class="view" data-step="restos" hidden>
+  <div id="order" class="view" data-step="menu" hidden>
     <header class="appbar">
       <div class="appbar-gauche">
         <button type="button" class="icone-btn" id="backBtn" aria-label="Retour">
@@ -250,7 +250,7 @@
     </header>
 
     <div class="order-grid">
-      <aside class="panel panel-restos" aria-label="Choix du stand">
+      <aside class="panel panel-restos" aria-label="Ta table et les filtres">
         <h1 class="titre-av h-commande" id="titreTable" tabindex="-1">Salut ! Tu es à la table 24.</h1>
         <p class="sous-titre">Commande dans un ou plusieurs stands : un seul panier. Retrait au comptoir de chaque stand, on te prévient quand chacun a fini.</p>
         <div class="filters" id="filters" role="group" aria-label="Filtrer les plats">
@@ -260,10 +260,9 @@
           <button type="button" class="chip" data-filter="sansgluten" aria-pressed="false">Sans gluten</button>
           <button type="button" class="chip" data-filter="petitprix" aria-pressed="false">≤ 10 €</button>
         </div>
-        <div id="restoList" class="liste-restos"></div>
       </aside>
 
-      <section class="panel panel-menu" id="menu" aria-label="Carte du stand"></section>
+      <section class="panel panel-menu" id="menu" aria-label="Les cartes des stands"></section>
 
       <aside class="panel panel-cart" id="cart" aria-label="Panier"></aside>
     </div>
@@ -313,9 +312,9 @@
   <div class="toast" id="toast" role="status" hidden></div>
   <p class="sr-only" id="live" aria-live="polite"></p>
 
-  <script src="formule.js?v=32"></script>
-  <script src="app.js?v=32"></script>
-  <script src="hero.js?v=32"></script>
-  <script src="site.js?v=32"></script>
+  <script src="formule.js?v=35"></script>
+  <script src="app.js?v=35"></script>
+  <script src="hero.js?v=35"></script>
+  <script src="site.js?v=35"></script>
 </body>
 </html>
