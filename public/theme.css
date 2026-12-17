@@ -48,7 +48,7 @@
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 90px; }
+html { -webkit-text-size-adjust: 100%; }
 /* Les liens de la barre (#restos, #vote…) font glisser la page au lieu de sauter (sauf si on demande moins d'animations) */
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body {

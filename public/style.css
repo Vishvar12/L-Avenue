@@ -21,6 +21,8 @@
   color: var(--hero-ui, var(--nuit));
   transition: background-color .4s, color .6s, transform .45s var(--rideau), box-shadow .4s;
 }
+/* Sur l'accueil : fond plein de la couleur de la diapo (ou plus foncé pour Braises), calculé pour rester à 4,5:1 */
+.topbar:not(.tb-solide) { background-color: var(--hero-barre, transparent); }
 .topbar.tb-solide {
   color: var(--nuit);
   background: rgba(255, 255, 255, .88);
@@ -172,7 +174,7 @@
   letter-spacing: -.015em;
   text-wrap: pretty;  /* pas « balance » : les lignes vont jusqu’au bord droit */
 }
-.js .manifeste-texte .mot { color: rgba(31, 41, 55, .5); transition: color .5s; }  /* .5 = 3:1, lisible avant de s'allumer */
+.js .manifeste-texte .mot { color: rgba(31, 41, 55, .72); transition: color .5s; }  /* .72 = 6:1 sur blanc : lisible avant de s'allumer */
 .js .manifeste-texte .mot.allume { color: var(--nuit); }
 
 /* =========================================================
@@ -265,7 +267,7 @@ body:has(.topbar.tb-cache) .restos-barre { top: 0; }
   --barre-pad: max(6vw, (100vw - 1320px) / 2);
   background: var(--fond);
   color: var(--encre);
-  scroll-margin-top: 120px;
+  scroll-margin-top: calc(var(--barre-h, 120px) + 24px);  /* sous la barre collante des stands, jamais cachée */
   overflow: clip;  /* clip et pas hidden : hidden en ferait une zone de défilement et casserait les animations au défilement */
 }
 /* Peps : une grande pastille floue de la couleur d'accent, dans le coin de chaque bande */
@@ -420,6 +422,8 @@ body:has(.topbar.tb-cache) .restos-barre { top: 0; }
 /* =========================================================
    5. COMMENT ÇA MARCHE (téléphone fixe à droite)
    ========================================================= */
+/* Les ancres du menu arrivent juste sous la barre du haut (72 px) */
+#manifeste, #restos, #comment, #vote, #infos { scroll-margin-top: 80px; }
 .comment { display: grid; gap: 40px; padding: 110px 6vw; max-width: 1320px; margin: 0 auto; }
 .titre-section { font-size: clamp(34px, 4.4vw, 64px); margin-bottom: 40px; }
 .etapes { list-style: none; margin: 0; padding: 0; counter-reset: etape; }
@@ -492,7 +496,7 @@ body:has(.topbar.tb-cache) .restos-barre { top: 0; }
 
 @media (min-width: 960px) {
   .comment { grid-template-columns: 1.1fr .9fr; gap: 6vw; }
-  .etape { min-height: 34vh; }
+  .etape { min-height: 0; padding-block: 40px; }
   .comment-droite { display: flex; justify-content: center; }
   .telephone { position: sticky; top: calc(50vh - 305px); }
 }

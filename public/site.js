@@ -544,6 +544,18 @@ document.getElementById('voteSite').addEventListener('click', function (e) {
   toast('Noté pour la démo. Le vrai vote ouvre le 3 avril dans l\'appli L\'Avenue.');
 });
 
+/* La hauteur de la barre collante sert aux ancres des stands : un stand ne doit jamais s'arrêter caché dessous */
+function majHauteurBarre() {
+  const barre = document.getElementById('restosBarre');
+  document.documentElement.style.setProperty('--barre-h', barre.offsetHeight + 'px');
+}
+// La barre change de hauteur quand ses pastilles arrivent (API) ou quand l'écran change de taille
+if ('ResizeObserver' in window) {
+  new ResizeObserver(majHauteurBarre).observe(document.getElementById('restosBarre'));
+} else {
+  window.addEventListener('resize', majHauteurBarre);
+}
+
 /* ---------- 8. Un seul écouteur de défilement pour tout ---------- */
 let enAttente = false;
 function auDefilement() {
@@ -566,6 +578,7 @@ for (let i = 0; i < aSurveiller.length; i++) {
   surveiller(aSurveiller[i]);
 }
 chargerCartes();
+majHauteurBarre();
 auDefilement();
 if (!mouvementCalme) {
   requestAnimationFrame(animerBandeau);

@@ -76,6 +76,7 @@ function p(cle, x, y, w, r, tint, calque, miroir) {
 // logo : version du logo L'Avenue dans la barre ('nuit' ou 'blanc')
 // cle : stand vers lequel mène le bouton ('' = L'Avenue : le bouton ouvre la commande)
 // ctaTxt : couleur du texte du bouton (le fond du bouton est la couleur ui)
+// barre : fond de la barre du haut si la couleur de la diapo ne donne pas 4,5:1 avec le texte (Braises)
 const DIAPOS = [
   {
     cle: '', onglet: 'L\'Avenue', mot: 'L\'AVENUE', police: 'avenue',
@@ -107,7 +108,7 @@ const DIAPOS = [
   },
   {
     cle: 'braises', onglet: 'Braises', mot: 'BRAISES', police: 'braises',
-    bg: '#E5462F', couleurMot: '#F7E9D8', ui: '#FFFFFF', puce: '#E5462F', logo: 'blanc',
+    bg: '#E5462F', couleurMot: '#F7E9D8', ui: '#FFFFFF', puce: '#E5462F', logo: 'blanc', barre: '#BF3220',
     cta: 'Voir la carte', ctaTxt: '#BF3220',
     pieces: [
       p('phFrites',      360, 120, 170, -10, '', 'fruit'),
@@ -159,6 +160,20 @@ const DIAPOS = [
       p('phKanelbulle',  960, 580, 160, -14, '', 'fruit'),
       p('phCookie',      -40, 560, 300,   0, '', 'corner'),
       p('phKanelbulle', 1270,   0, 250,  20, '', 'corner')
+    ]
+  },
+  {
+    cle: 'fizz', onglet: 'Fizz', mot: 'FIZZ', police: 'fizz',
+    bg: '#B6E03C', couleurMot: '#1F2937', ui: '#1F2937', puce: '#B6E03C', logo: 'nuit',
+    cta: 'Voir la carte', ctaTxt: '#B6E03C',
+    pieces: [
+      p('phCitron',      370, 130, 160,  -8, '', 'fruit'),
+      p('phBubbletea',   930, 180, 190,   8, '', 'fruit'),
+      p('phBubbletea',   250, 440, 220,  -6, '', 'fruit'),
+      p('phCitron',     1230, 400, 170,  12, '', 'fruit'),
+      p('phBubbletea',   960, 570, 150,  12, '', 'fruit'),
+      p('phCitron',      -50, 550, 300, -14, '', 'corner'),
+      p('phBubbletea',  1260,   0, 250,  18, '', 'corner')
     ]
   }
 ];
@@ -278,7 +293,7 @@ const canvas = document.createElement('canvas').getContext('2d');
 function mesurer(d) {
   let police = '900 100px Archivo';
   canvas.fontStretch = 'normal';
-  if (d.police === 'avenue') { canvas.fontStretch = 'expanded'; }
+  if (d.police === 'avenue' || d.police === 'fizz') { canvas.fontStretch = 'expanded'; }
   if (d.police === 'yoru') { police = '900 100px Unbounded'; }
   if (d.police === 'braises') { police = '900 100px "Big Shoulders Display"'; }
   if (d.police === 'escale') { police = 'italic 400 100px "Instrument Serif"'; }
@@ -357,6 +372,11 @@ function placerSoulignement(anime) {
   } else {
     ligne.style.transition = '';
   }
+  // Sur téléphone la rangée d'onglets défile : l'onglet actif reste visible, centré
+  const rangee = document.getElementById('avTabs');
+  if (rangee.scrollWidth > rangee.clientWidth) {
+    rangee.scrollLeft = actif.offsetLeft - (rangee.clientWidth - actif.offsetWidth) / 2;
+  }
   ligne.style.width = actif.offsetWidth + 'px';
   ligne.style.transform = 'translateX(' + actif.offsetLeft + 'px)';
   for (let i = 0; i < onglets.length; i++) {
@@ -376,6 +396,10 @@ function appliquerCouleurs(i) {
   // La barre du haut (dans site.js / style.css) prend les mêmes couleurs que la diapo
   document.documentElement.style.setProperty('--hero-ui', d.ui);
   document.documentElement.style.setProperty('--hero-bg', d.bg);
+  // Fond de la barre du haut : la couleur de la diapo, ou une version plus foncée si le contraste l'exige
+  let barre = d.bg;
+  if (d.barre) { barre = d.barre; }
+  document.documentElement.style.setProperty('--hero-barre', barre);
   // Texte du bouton « Commander » de la barre : même couleur que le bouton de la diapo (AA vérifié)
   document.documentElement.style.setProperty('--hero-cta-txt', d.ctaTxt);
   // Deux logos superposés : on montre celui qui se lit sur ce fond

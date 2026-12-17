@@ -54,6 +54,7 @@
 .av-word.f-braises { font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; }
 .av-word.f-escale  { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; }
 .av-word.f-spot    { font-family: 'Outfit', sans-serif; font-weight: 900; }
+.av-word.f-fizz    { font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 900; }
 .av-word.f-fika    { font-family: 'Fraunces', serif; font-weight: 900; font-variation-settings: 'SOFT' 100, 'opsz' 144; }
 
 /* Règle invisible qui sert à mesurer la largeur des mots (en JavaScript) */
@@ -131,12 +132,12 @@
   bottom: calc(40 * var(--n));
   transform: translateX(-50%);
   display: flex;
-  gap: calc(44 * var(--n));
+  gap: calc(24 * var(--n));
   font-weight: 800;
   font-size: calc(19 * var(--n));
 }
 /* Onglets toujours opaques (contraste AA) : l'onglet actif est signalé par le trait dessous */
-.av-tabs button { position: relative; padding: calc(6 * var(--n)) 0; white-space: nowrap; }
+.av-tabs button { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 calc(10 * var(--n)); white-space: nowrap; }
 /* Diapo Braises : fond rouge foncé sous les onglets, pour que le texte blanc passe AA */
 .av-hero[data-diapo="braises"] .av-tabs { background: #BF3220; border-radius: 999px; padding-inline: 18px; transition: background-color .6s; }
 .av-line {
@@ -202,10 +203,15 @@
   .av-hero { --n: 1px; }
   .av-tabs {
     bottom: 64px;
-    gap: 16px;
+    gap: 0;
     font-size: 15px;
     max-width: calc(100vw - 24px);
+    overflow-x: auto;              /* 7 onglets ne tiennent pas sur 390 px : la rangée défile */
+    scrollbar-width: none;
+    position: absolute;
   }
+  .av-tabs::-webkit-scrollbar { display: none; }
+  .av-line { bottom: 0; }   /* dans une rangée qui défile, un trait sous le cadre serait coupé */
   .av-arrow { width: 48px; height: 48px; bottom: 10px; }
   .av-arrow svg { width: 24px; height: 24px; }
   .av-prev { left: 8px; }
@@ -215,7 +221,7 @@
   .av-infos { gap: 6px; }
   }
 @media (max-width: 420px) {
-  .av-tabs { gap: 12px; font-size: 14px; }
+  .av-tabs { font-size: 14px; }
 }
 
 /* ---------- Mouvement réduit ---------- */
