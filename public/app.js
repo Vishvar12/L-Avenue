@@ -228,29 +228,23 @@ function toast(texte, sansCoche) {
   setTimeout(function () { t.hidden = true; }, 3200);
 }
 
-// La devanture du stand (dessin SVG du kit des chartes).
-// Le bar Fizz n'a pas de devanture dans le kit : un petit panneau vert citron dessiné en CSS.
-const DEVANTURES = { yoru: 1, braises: 2, escale: 3, spot: 4, fika: 5 };
-const FICHIERS_DEVANTURES = { yoru: 'yoru', braises: 'braises', escale: 'lescale', spot: 'spot', fika: 'fika' };
+// La devanture du stand (dessin SVG du kit : kit/00-LAvenue/devanture-N-nom.svg).
+const DEVANTURES = { yoru: 1, braises: 2, escale: 3, spot: 4, fika: 5, fizz: 6 };
+const FICHIERS_DEVANTURES = { yoru: 'yoru', braises: 'braises', escale: 'lescale', spot: 'spot', fika: 'fika', fizz: 'fizz' };
 function devanture(cle, classe) {
-  if (cle === 'fizz') {
-    return '<span class="' + classe + ' dev-fizz" aria-hidden="true">Fizz</span>';
-  }
   return '<img class="' + classe + '" src="kit/00-LAvenue/devanture-' + DEVANTURES[cle] + '-' + FICHIERS_DEVANTURES[cle] + '.svg" alt="" width="170" height="200">';
 }
 
-// Le logo du stand (kit des chartes), lisible sur fond blanc. Fizz n'a pas de logo : son nom en vert citron.
+// Le logo du stand (kit des chartes), lisible sur fond blanc.
 const LOGOS = {
   yoru: 'kit/01-Yoru/yoru-logo-horizontal.svg',
   braises: 'kit/02-Braises/braises-wordmark.svg',
   escale: 'kit/03-LEscale/lescale-logo.svg',
   spot: 'kit/04-Spot/spot-logo.svg',
-  fika: 'kit/05-Fika/fika-wordmark.svg'
+  fika: 'kit/05-Fika/fika-wordmark.svg',
+  fizz: 'kit/06-Fizz/fizz-logo.svg'
 };
 function logoStand(cle) {
-  if (cle === 'fizz') {
-    return '<span class="logo-stand logo-fizz">Fizz</span>';
-  }
   return '<img class="logo-stand logo-' + cle + '" src="' + LOGOS[cle] + '" alt="' + RESTOS[cle].logo + '">';
 }
 
@@ -1014,7 +1008,7 @@ function afficherSuivi() {
   const html = '<h2 class="titre-av cart-title">' + titre + '</h2>' +
     '<article class="bon" aria-label="Bon de commande ' + c.id + '">' +
       '<header class="bon-tete">' +
-        '<img src="kit/00-LAvenue/lavenue-logo-nuit.svg" alt="L\'Avenue" class="bon-logo" width="46" height="42">' +
+        '<img src="kit/00-LAvenue/lavenue-logo-nuit-compact.svg" alt="L\'Avenue" class="bon-logo" width="56" height="42">' +
         '<div class="bon-titre"><span>Bon de commande</span><span class="bon-date">' + dateDuBon(c.creeLe) + '</span></div>' +
         '<div class="bon-num"><span>Commande</span><b>' + c.id + '</b></div>' +
       '</header>' +

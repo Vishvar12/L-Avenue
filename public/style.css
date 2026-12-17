@@ -30,7 +30,7 @@
 }
 .topbar.tb-cache { transform: translateY(-100%); }
 
-.tb-logo { position: relative; display: block; width: 54px; height: 48px; flex: none; }
+.tb-logo { position: relative; display: block; width: 64px; height: 48px; margin: 4px 0; flex: none; }
 .tb-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .6s; }
 .tb-solide #avLogoNuit { opacity: 1 !important; }
 .tb-solide #avLogoBlanc { opacity: 0 !important; }
@@ -214,19 +214,29 @@ body:has(.topbar.tb-cache) .restos-barre { top: 0; }
   flex: none;
   display: inline-flex;
   align-items: center;
-  min-height: 38px;
-  padding: 0 14px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 76px;
+  padding: 0 16px;
   border-radius: 999px;
   background: var(--fond);
   color: var(--encre);
   text-decoration: none;
-  font-size: 15px;
+  font-size: 16px;
   box-shadow: inset 0 0 0 1.5px rgba(31, 41, 55, .15);
   transition: transform .2s var(--ressort), box-shadow .2s;
 }
 .saut .nom-stand { line-height: 1; }
+/* Chaque police a sa propre hauteur de lettres : on règle la taille pour que les 6 noms aient le même poids à l'œil */
+.saut.t-braises .nom-stand { font-size: 20px; }
+.saut.t-escale .nom-stand { font-size: 20px; }
+.saut.t-fika .nom-stand { font-size: 21px; }
+.saut-logo { display: block; height: 16px; width: auto; }
 .saut:hover { transform: translateY(-2px); }
-.saut[aria-current="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--rose); }
+/* Stand actif : anneau bleu nuit ET petit point devant le nom (on ne repose pas que sur la couleur) */
+.saut[aria-current="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--nuit); }
+.saut[aria-current="true"]::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
 .filtres-site button, .chip {
   flex: none;
   display: inline-flex;
@@ -244,7 +254,7 @@ body:has(.topbar.tb-cache) .restos-barre { top: 0; }
 .filtres-site button:hover, .chip:hover { border-color: var(--nuit); transform: translateY(-1px); }
 .filtres-site button:active, .chip:active { transform: scale(.96); }
 .filtres-site button[aria-pressed="true"], .chip[aria-pressed="true"] { background: var(--nuit); border-color: var(--nuit); color: #fff; }
-@media (pointer: coarse) { .saut, .filtres-site button, .chip { min-height: 44px; } }
+.filtres-site button, .chip { min-height: 44px; }
 
 .chargement-site { padding: 10vh 6vw; text-align: center; color: var(--gris); }
 
@@ -288,7 +298,6 @@ body:has(.topbar.tb-cache) .restos-barre { top: 0; }
   transition: transform .4s var(--ressort);
 }
 .stand-tete:hover .stand-dev { transform: rotate(3deg) scale(1.04); }
-.stand-dev.dev-fizz { width: 72px; font-size: 18px; }
 .stand-titre { display: grid; gap: 4px; min-width: 0; }
 .stand-adresse { margin: 0; font: 600 12px var(--mono); letter-spacing: .02em; opacity: .8; }
 .stand-nom { margin: 0; font-size: clamp(32px, 3.4vw, 48px); }
@@ -551,6 +560,7 @@ body:has(.topbar.tb-cache) .restos-barre { top: 0; }
 .info-carte p { position: relative; margin: 0; max-width: 34ch; line-height: 1.5; }
 .info-horaires { background: var(--rose-pale); }
 .info-fizz { background: var(--fizz); }
+.info-fizz-logo { position: relative; display: block; height: 33px; width: auto; }
 .info-fizz-btn { position: relative; align-self: flex-start; margin-top: auto; }
 .info-qr { background: var(--nuit); color: #fff; }
 .info-qr svg { color: var(--rose); }
@@ -622,7 +632,8 @@ body:has(.topbar.tb-cache) .restos-barre { top: 0; }
   border-bottom: 1px solid var(--ligne);
 }
 .appbar-gauche, .appbar-droite { display: flex; align-items: center; gap: 8px; }
-.appbar-logo img { width: 46px; height: 42px; object-fit: contain; }
+.appbar-logo { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+.appbar-logo img { width: 54px; height: 40px; object-fit: contain; }
 .icone-btn { width: 44px; height: 44px; display: grid; place-items: center; border: 1.5px solid var(--ligne); border-radius: 50%; background: #fff; transition: transform .25s var(--ressort); }
 .icone-btn:hover { transform: translateX(-3px); }
 .icone-btn svg { width: 22px; height: 22px; }
@@ -684,7 +695,6 @@ a.pastille { min-height: 44px; }
 .resto-row:active { transform: scale(.98); }
 .resto-dev { width: 82px; height: auto; transform: rotate(-6deg); filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .25)); transition: transform .5s var(--ressort); }
 .resto-row:hover .resto-dev { transform: rotate(6deg) scale(1.08); }
-.resto-dev.dev-fizz { width: 70px; font-size: 16px; }
 .r-info { display: grid; align-content: end; gap: 3px; min-width: 0; margin-top: 12px; }
 .r-info .etiquette { font: 600 11px var(--mono); opacity: .8; }
 .r-name { font-size: clamp(30px, 2.6vw, 40px); line-height: .95; }
@@ -701,7 +711,6 @@ a.pastille { min-height: 44px; }
 .stand-choisi .resto-row { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 16px 6px 8px; border-radius: 999px; }
 .stand-choisi .resto-row:hover { transform: translateY(-2px); box-shadow: none; }
 .stand-choisi .resto-dev { width: 30px; filter: none; }
-.stand-choisi .resto-dev.dev-fizz { width: 28px; font-size: 7px; border-width: 1.5px; border-radius: 6px; }
 .stand-choisi .r-info { margin: 0; }
 .stand-choisi .r-info .etiquette, .stand-choisi .r-txt, .stand-choisi .r-meta { display: none; }
 .stand-choisi .r-name { font-size: 18px; }
@@ -713,7 +722,6 @@ a.pastille { min-height: 44px; }
 .menu-banner { position: relative; display: flex; align-items: center; gap: 20px; margin-bottom: 26px; animation: banniere .6s var(--rideau); }
 @keyframes banniere { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .menu-dev { width: 84px; height: auto; flex: none; transform: rotate(-5deg); filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .22)); }
-.menu-dev.dev-fizz { width: 72px; font-size: 18px; }
 .menu-banner-in { display: grid; gap: 4px; min-width: 0; }
 .menu-banner .etiquette { font: 600 12px var(--mono); opacity: .8; }
 .menu-nom { font-size: clamp(36px, 4vw, 60px); }
@@ -800,7 +808,7 @@ a.pastille { min-height: 44px; }
 .logo-stand { display: block; height: 26px; width: auto; max-width: 150px; object-fit: contain; object-position: left center; }
 .logo-yoru { height: 28px; }
 .logo-escale { height: 32px; }
-.logo-fizz { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; background: #B6E03C; color: var(--nuit); font: 900 15px var(--titre); font-stretch: 125%; text-transform: uppercase; }
+.logo-fizz { height: 30px; }
 .line { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 10px; padding: 12px 14px; border-top: 1px solid var(--ligne); }
 .line:first-of-type { border-top: 0; }
 .line-name { font-weight: 700; font-size: 14px; }
@@ -848,7 +856,7 @@ input.saisie[aria-invalid="true"] { border-color: #C0362C; }
 }
 @keyframes bon-entre { from { opacity: 0; transform: translateY(14px); } }
 .bon-tete { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 2px dashed var(--ligne); }
-.bon-logo { width: 46px; height: 42px; object-fit: contain; }
+.bon-logo { width: 56px; height: 42px; object-fit: contain; }
 .bon-titre { display: grid; gap: 2px; }
 .bon-titre span:first-child { font: 900 14px var(--titre); font-stretch: 125%; text-transform: uppercase; letter-spacing: .02em; }
 .bon-date { font: 500 12px var(--mono); color: var(--gris); }
@@ -909,25 +917,6 @@ input.saisie[aria-invalid="true"] { border-color: #C0362C; }
 .tampon { width: 30px; height: 30px; border-radius: 50%; border: 2px dashed var(--nuit); }
 .tampon.tamponne { border-style: solid; background: var(--rose); }
 .passeport-actions { display: flex; gap: 8px; margin-top: 12px; }
-
-/* Le panneau du bar Fizz (pas de devanture dans le kit) : store rayé + nom, en CSS */
-.dev-fizz {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 170 / 200;
-  border: 2.5px solid var(--nuit);
-  border-radius: 12px;
-  background: repeating-linear-gradient(90deg, var(--nuit) 0 10%, #F4FAE3 10% 20%) top / 100% 16% no-repeat, #B6E03C;
-  color: var(--nuit);
-  font-family: var(--titre);
-  font-weight: 900;
-  font-stretch: 125%;
-  text-transform: uppercase;
-  line-height: 1;
-}
-.resto-dev.dev-fizz { font-size: 14px; }
-.menu-dev.dev-fizz { font-size: 20px; }
-.stand-dev.dev-fizz { font-size: 30px; }
 
 /* Réessayer quand l'API ne répond pas */
 .empty .bouton, .chargement-site .bouton { margin-top: 12px; }

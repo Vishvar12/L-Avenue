@@ -53,7 +53,8 @@ body:has(#choix-stand [value="1"]:checked) [data-d="1"],
 body:has(#choix-stand [value="2"]:checked) [data-d="2"],
 body:has(#choix-stand [value="3"]:checked) [data-d="3"],
 body:has(#choix-stand [value="4"]:checked) [data-d="4"],
-body:has(#choix-stand [value="5"]:checked) [data-d="5"] {
+body:has(#choix-stand [value="5"]:checked) [data-d="5"],
+body:has(#choix-stand [value="6"]:checked) [data-d="6"] {
   opacity: 1;
   filter: drop-shadow(0 22px 24px rgba(0, 0, 0, .3));
   transform: translateY(-14px) scale(1.5) rotate(-4deg);

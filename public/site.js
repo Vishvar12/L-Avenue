@@ -187,7 +187,12 @@ function construireStands() {
       if (prixMin === 0 || s.plats[p].prix < prixMin) { prixMin = s.plats[p].prix; }
     }
 
-    raccourcis += '<a href="#stand-' + cle + '" class="saut t-' + cle + '" data-saut="' + cle + '"><span class="nom-stand">' + r.logo + '</span></a>';
+    // Chaque pastille montre le nom du stand ; le bar Fizz montre son logo SVG
+    let nomPastille = '<span class="nom-stand">' + r.logo + '</span>';
+    if (cle === 'fizz') {
+      nomPastille = '<img class="saut-logo" src="kit/06-Fizz/fizz-logo-nuit.svg" alt="Fizz" width="60" height="16">';
+    }
+    raccourcis += '<a href="#stand-' + cle + '" class="saut t-' + cle + '" data-saut="' + cle + '">' + nomPastille + '</a>';
 
     let adresse = r.num + ' · ' + r.cat;
     if (cle === 'fizz') { adresse = r.cat; }
