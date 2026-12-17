@@ -44,11 +44,15 @@ function lireTable() {
 let TABLE = lireTable();
 
 // Click & collect : le QR de la vitrine ouvre la page avec ?retrait=1 (commande à emporter)
+// Le client peut changer de mode dans le panier (Sur place / À emporter) : on le garde pour l'onglet.
+const CLE_MODE = 'lavenue_mode';
 function lireRetrait() {
   const parametres = new URLSearchParams(window.location.search);
-  return parametres.get('retrait') === '1';
+  if (parametres.get('retrait') === '1') { return true; }
+  if (parametres.has('table')) { return false; }   // le QR d'une table : sur place
+  try { return sessionStorage.getItem(CLE_MODE) === 'emporter'; } catch (e) { return false; }
 }
-const RETRAIT = lireRetrait();
+let RETRAIT = lireRetrait();
 
 // La page a-t-elle été ouverte par un QR code (?table= ou ?retrait=) ?
 function ouverteParQrCode() {
@@ -120,7 +124,8 @@ const etat = {
   commande: null,     // créée au paiement : { id, code, table, retrait, groupes }
   retraitPrenom: '',  // click & collect : le prénom appelé au comptoir
   retraitHeure: '',   // click & collect : le créneau choisi, ex. "12:30"
-  erreurPrenom: false // click & collect : prénom oublié au moment de payer
+  erreurPrenom: false, // click & collect : prénom oublié au moment de payer
+  erreurTable: false  // sur place : numéro de table oublié au moment de payer
 };
 let minuteur = null;
 
@@ -706,14 +711,47 @@ function afficherPanier(message) {
     '<p class="secure">Paiement simulé · pas besoin de compte, le passeport se propose après le paiement</p>';
 }
 
-// Click & collect : le prénom et le créneau, affichés dans le panier (rien en mode « table »)
+// Le choix « Sur place » ou « À emporter », puis ce qu'il faut pour chaque cas :
+// le numéro de la table, ou le prénom et le créneau (click & collect)
 function blocRetrait() {
-  if (!RETRAIT) {
-    return '';
+  let sur = ' checked';
+  let emporter = '';
+  if (RETRAIT) { sur = ''; emporter = ' checked'; }
+  let html = '<div class="retrait">' +
+    '<p class="titre-av retrait-titre">Comment tu commandes ?</p>' +
+    '<div class="mode-choix" role="radiogroup" aria-label="Sur place ou à emporter">' +
+      '<label class="mode-opt"><input type="radio" name="mode" value="place"' + sur + '><span>Sur place<small>à une table</small></span></label>' +
+      '<label class="mode-opt"><input type="radio" name="mode" value="emporter"' + emporter + '><span>À emporter<small>click &amp; collect</small></span></label>' +
+    '</div>';
+  if (RETRAIT) {
+    html += champsEmporter();
+  } else {
+    html += champTable();
   }
+  return html + '</div>';
+}
+
+// Sur place : le numéro de la table (déjà rempli si le QR code de la table a été scanné)
+function champTable() {
+  let valeur = '';
+  if (TABLE > 0) { valeur = ' value="' + TABLE + '"'; }
+  let invalide = '';
+  let message = '';
+  if (etat.erreurTable) {
+    invalide = ' aria-invalid="true" aria-describedby="erreurTableCart"';
+    message = '<p class="champ-erreur" id="erreurTableCart">Indique ton numéro de table (de 1 à ' + NB_TABLES + ').</p>';
+  }
+  return '<label class="champ-label" for="modeTable">Numéro de ta table <small>(il est sur le QR code de ta table)</small></label>' +
+    '<input type="number" class="saisie" id="modeTable" inputmode="numeric" min="1" max="' + NB_TABLES + '" placeholder="12" autocomplete="off"' + valeur + invalide + '>' +
+    message +
+    '<p class="muted">On ne t\'apporte rien : tu retires chaque plat au comptoir du stand, on te prévient quand c\'est prêt.</p>';
+}
+
+// Click & collect : le prénom et le créneau
+function champsEmporter() {
   const creneaux = creneauxDuJour();
   if (creneaux.length === 0) {
-    return '<div class="retrait"><p class="item-error"><span>Plus de créneau de retrait aujourd\'hui : on ferme à minuit. À demain !</span></p></div>';
+    return '<p class="item-error"><span>Plus de créneau de retrait aujourd\'hui : on ferme à minuit. À demain !</span></p>';
   }
 
   // Si le créneau gardé n'est plus possible (l'heure a passé), on prend le premier
@@ -739,15 +777,22 @@ function blocRetrait() {
     messagePrenom = '<p class="champ-erreur" id="erreurPrenom">Indique ton prénom : c\'est lui qu\'on appellera au comptoir.</p>';
   }
 
-  return '<div class="retrait">' +
-    '<p class="titre-av retrait-titre">Click &amp; collect</p>' +
-    '<label class="champ-label" for="retraitPrenom">Ton prénom <small>(on t\'appelle au comptoir)</small></label>' +
+  return '<label class="champ-label" for="retraitPrenom">Ton prénom <small>(on t\'appelle au comptoir)</small></label>' +
     '<input type="text" class="saisie" id="retraitPrenom" maxlength="40" autocomplete="given-name" value="' + prenom.innerHTML.replace(/"/g, '&quot;') + '"' + invalide + '>' +
     messagePrenom +
     '<label class="champ-label" for="retraitHeure">Heure de retrait</label>' +
     '<select class="saisie" id="retraitHeure">' + options + '</select>' +
-    '<p class="muted">Ta commande est préparée pour cette heure-là, et payée en ligne.</p>' +
-  '</div>';
+    '<p class="muted">Ta commande est préparée pour cette heure-là, et payée en ligne.</p>';
+}
+
+// Le client change de mode dans le panier
+function choisirMode(emporter) {
+  RETRAIT = emporter;
+  try { sessionStorage.setItem(CLE_MODE, emporter ? 'emporter' : 'place'); } catch (e) { /* navigation privée : tant pis */ }
+  etat.erreurPrenom = false;
+  etat.erreurTable = false;
+  majTexteTable();
+  afficherPanier('');
 }
 
 function changerQuantite(index, delta) {
@@ -769,7 +814,9 @@ function payer() {
 
   // Sur place : la table du QR code (ou tapée par le client). À emporter : le prénom et le créneau.
   if (!RETRAIT && TABLE === 0) {
-    ouvrirChoixTable();
+    etat.erreurTable = true;
+    afficherPanier('');
+    document.getElementById('modeTable').focus();
     return;
   }
   let corps = { table: TABLE, lignes: lignes };
@@ -1225,8 +1272,6 @@ function appliquerVue(vue) {
     commande.hidden = false;
     // Le focus va sur le titre de l'appli (sinon il resterait sur la page cachée)
     document.getElementById('titreTable').focus({ preventScroll: true });
-    // Pas de QR code scanné : on demande d'abord le numéro de table
-    if (!RETRAIT && TABLE === 0) { ouvrirChoixTable(); }
   } else {
     site.hidden = false;
     commande.hidden = true;
@@ -1391,7 +1436,7 @@ document.getElementById('choixTable').addEventListener('keydown', function (e) {
 });
 // Changer de table : un clic sur la pastille « Table 12 »
 document.getElementById('pastilleTable').addEventListener('click', function () {
-  if (!RETRAIT) { ouvrirChoixTable(); }
+  allerA('cart');   // le mode (sur place / à emporter) et la table se choisissent dans le panier
 });
 document.getElementById('cartBtn').addEventListener('click', function () { allerA('cart'); });
 document.getElementById('cartBar').addEventListener('click', function () { allerA('cart'); });
@@ -1430,8 +1475,8 @@ function majTexteTable() {
     document.getElementById('pastilleTable').textContent = 'Click & collect';
   } else if (TABLE === 0) {
     parametreRetour = '';
-    document.getElementById('titreTable').textContent = 'Salut ! Choisis ta table.';
-    document.getElementById('pastilleTable').textContent = 'Choisir ma table';
+    document.getElementById('titreTable').textContent = 'Salut ! On commande ?';
+    document.getElementById('pastilleTable').textContent = 'Sur place';
   } else {
     parametreRetour = 'table=' + TABLE;
     document.getElementById('titreTable').textContent = 'Salut ! Tu es à la table ' + TABLE + '.';
@@ -1455,6 +1500,20 @@ if (vueGardee === 'order' || (vueGardee === null && ouverteParQrCode())) {
 // Click & collect : on garde le prénom et le créneau en mémoire quand le client les change
 // (le panier est redessiné à chaque modification, les champs seraient sinon vidés)
 document.getElementById('cart').addEventListener('input', function (e) {
+  if (e.target.id === 'modeTable') {
+    // Sur place : le numéro de table tapé est gardé tout de suite (sans redessiner le panier : le curseur reste dans le champ)
+    const n = Number(e.target.value);
+    if (tableValide(n)) {
+      TABLE = n;
+      garderTable(n);
+      majTexteTable();
+      etat.erreurTable = false;
+      e.target.removeAttribute('aria-invalid');
+      e.target.removeAttribute('aria-describedby');
+      const erreurTable = document.getElementById('erreurTableCart');
+      if (erreurTable) { erreurTable.remove(); }
+    }
+  }
   if (e.target.id === 'retraitPrenom') {
     etat.retraitPrenom = e.target.value;
     // Le prénom est tapé : on retire l'erreur sans redessiner le panier (le curseur reste dans le champ)
@@ -1468,6 +1527,7 @@ document.getElementById('cart').addEventListener('input', function (e) {
   }
 });
 document.getElementById('cart').addEventListener('change', function (e) {
+  if (e.target.name === 'mode') { choisirMode(e.target.value === 'emporter'); return; }
   if (e.target.id === 'retraitHeure') { etat.retraitHeure = e.target.value; }
 });
 majPanier(false);
