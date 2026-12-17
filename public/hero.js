@@ -383,6 +383,11 @@ function placerSoulignement(anime) {
   for (let i = 0; i < onglets.length; i++) {
     if (i === scene.actuelle) {
       onglets[i].setAttribute('aria-current', 'true');
+      // Sur téléphone la rangée défile : l'onglet actif (Fizz...) vient se placer au milieu
+      const rangee = document.getElementById('avTabs');
+      if (rangee.scrollWidth > rangee.clientWidth) {
+        rangee.scrollTo({ left: onglets[i].offsetLeft - (rangee.clientWidth - onglets[i].offsetWidth) / 2, behavior: 'smooth' });
+      }
     } else {
       onglets[i].removeAttribute('aria-current');
     }

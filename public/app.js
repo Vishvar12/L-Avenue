@@ -113,6 +113,7 @@ function oublierSuivi() {
 const etat = {
   standVise: '',      // stand à montrer en arrivant dans l'appli depuis le site ('' = aucun)
   menuCharge: false,  // les 6 cartes sont demandées à l'API la première fois qu'on ouvre l'appli
+  standCourant: '',   // stand entouré dans la barre des stands
   numero: 0,          // numéro de la dernière demande de cartes (une réponse trop ancienne est ignorée)
   filtre: 'tout',     // tout, veggie, vegan, sansgluten, petitprix (les mêmes 5 filtres que sur le site)
   panier: [],         // lignes : { platId, resto, nom, regime, kcal, prot, prix, qte }
@@ -402,7 +403,38 @@ function afficherMenu() {
       contenuStand(cle) + '</section>';
   }
   document.getElementById('menu').innerHTML = html;
+  etat.standCourant = '';
+  suivreStandVisible();
 }
+
+// La barre des stands suit la lecture : le stand à l'écran est entouré et la barre défile jusqu'à lui
+let suiviPrevu = false;
+function suivreStandVisible() {
+  suiviPrevu = false;
+  const barre = document.querySelector('.barre-stands');
+  if (!barre || document.getElementById('order').hidden) { return; }
+  let courant = ORDRE[0];
+  for (let i = 0; i < ORDRE.length; i++) {
+    const carte = document.getElementById('appcarte-' + ORDRE[i]);
+    if (carte && carte.getBoundingClientRect().top <= 140) { courant = ORDRE[i]; }
+  }
+  if (courant === etat.standCourant) { return; }
+  etat.standCourant = courant;
+  const boutons = barre.querySelectorAll('.resto-row');
+  for (let i = 0; i < boutons.length; i++) {
+    const actif = boutons[i].dataset.resto === courant;
+    boutons[i].setAttribute('aria-current', String(actif));
+    if (actif) {
+      barre.scrollTo({ left: boutons[i].offsetLeft - (barre.clientWidth - boutons[i].offsetWidth) / 2, behavior: 'smooth' });
+    }
+  }
+}
+window.addEventListener('scroll', function () {
+  if (!suiviPrevu) {
+    suiviPrevu = true;
+    requestAnimationFrame(suivreStandVisible);
+  }
+});
 
 // Redessine un seul stand (sa carte vient d'arriver)
 function afficherStand(cle) {
@@ -1166,6 +1198,8 @@ function appliquerVue(vue) {
   } else {
     site.hidden = false;
     commande.hidden = true;
+    // L'accueil était caché (taille 0) : on lui fait recalculer sa mise à l'échelle
+    window.dispatchEvent(new Event('resize'));
   }
   window.scrollTo({ top: 0, behavior: 'instant' });
   // Les cartes sont demandées à l'API la première fois qu'on ouvre l'appli
