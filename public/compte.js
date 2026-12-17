@@ -166,8 +166,17 @@ function afficherErreur(erreur) {
 
 /* ---------- 4. Afficher le bon écran ---------- */
 
+// Pour ne pas appeler l'API « qui es-tu ? » (et voir une erreur 401 en console) chez quelqu'un qui n'a jamais
+// ouvert de session, on retient dans le navigateur qu'une connexion a eu lieu : '1' = connecté.
+const CLE_CONNECTE = 'lavenue_connecte';
+
 // GET /api/clients/moi : 200 = connecté, 401 = pas connecté
-function chargerCompte() {
+// forcer = true : on demande à l'API même si le navigateur ne se souvient de rien (connexion qui vient d'avoir lieu)
+function chargerCompte(forcer) {
+  if (!forcer && localStorage.getItem(CLE_CONNECTE) !== '1') {
+    afficherInvite();
+    return;
+  }
   appelerApi('GET', '/clients/moi')
     .then(afficherClient)
     .catch(function (erreur) {
@@ -180,6 +189,7 @@ function chargerCompte() {
 }
 
 function afficherInvite() {
+  localStorage.removeItem(CLE_CONNECTE);
   document.getElementById('bloc-client').hidden = true;
   document.getElementById('bloc-invite').hidden = false;
   document.getElementById('note-suivi').hidden = (CODE_SUIVI === '');
@@ -188,6 +198,7 @@ function afficherInvite() {
 // Remplit « Mes données » et « Mes commandes »
 function afficherClient(donnees) {
   const client = donnees.client;
+  localStorage.setItem(CLE_CONNECTE, '1');
   document.getElementById('bloc-invite').hidden = true;
   document.getElementById('bloc-client').hidden = false;
 
@@ -281,7 +292,7 @@ function rattacherCommande() {
   appelerApi('POST', '/clients/moi/commandes', { code_suivi: code })
     .then(function (donnees) {
       montrerMessage('Commande ajoutée à ton passeport', false);
-      chargerCompte();   // on relit le compte : passeport et historique à jour
+      chargerCompte(true);   // on relit le compte : passeport et historique à jour
     })
     .catch(function (erreur) {
       if (erreur.code === 409) {
@@ -330,7 +341,7 @@ function seConnecter(evenement) {
     .then(function (donnees) {
       champMdp.value = '';   // on ne garde pas le mot de passe dans la page
       montrerMessage(donnees.message, false);
-      chargerCompte();
+      chargerCompte(true);
     })
     .catch(afficherErreur);
 }
@@ -386,7 +397,7 @@ function creerCompte(evenement) {
     .then(function (donnees) {
       champMdp.value = '';
       montrerMessage(donnees.message, false);
-      chargerCompte();
+      chargerCompte(true);
     })
     .catch(afficherErreur);
 }
@@ -440,4 +451,5 @@ document.getElementById('form-inscription').addEventListener('submit', creerComp
 document.getElementById('btn-deconnexion').addEventListener('click', seDeconnecter);
 document.getElementById('btn-supprimer').addEventListener('click', supprimerCompte);
 
-chargerCompte();
+// Si on arrive depuis une commande (?suivi=), on vérifie toujours auprès de l'API
+chargerCompte(CODE_SUIVI !== '');

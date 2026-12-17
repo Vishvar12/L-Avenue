@@ -805,6 +805,11 @@ function creerCommande(donnees, code) {
 // Le client est-il connecté ? Si oui, la commande est déjà sur son passeport (GET /clients/moi).
 // 401 = pas connecté : on lui proposera d'ajouter la commande à son passeport.
 function verifierPasseport() {
+  // Le navigateur retient la connexion faite sur compte.html : sinon on évite l'appel (et l'erreur 401 en console)
+  if (localStorage.getItem('lavenue_connecte') !== '1') {
+    afficherSuivi();
+    return;
+  }
   fetch(API + '/clients/moi', { credentials: 'same-origin' })
     .then(function (reponse) {
       if (!reponse.ok) { return null; }

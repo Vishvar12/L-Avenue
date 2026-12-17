@@ -46,6 +46,7 @@ body { background: #fff; }
 .f3 { bottom: 10px; left: calc(50% - 28px); --r: 6deg; --duree: 4.8s; --retard: .4s; }
 .f4 { display: none; }
 .f5 { display: none; }
+.f6 { display: none; }
 @keyframes arrive { from { transform: translateY(80px) scale(.6) rotate(0); opacity: 0; } }
 @keyframes flotte {
   from { transform: translateY(-6px) rotate(calc(var(--r) - 3deg)); }
@@ -242,6 +243,7 @@ body { background: #fff; }
   .f3 { top: 62%; right: 6%; bottom: auto; left: auto; width: clamp(90px, 8vw, 120px); }
   .f4 { display: block; top: 18%; left: 12%; --r: -7deg; --duree: 4.4s; --retard: .5s; }
   .f5 { display: block; bottom: 5%; right: 34%; --r: 4deg; --duree: 3.9s; --retard: .6s; width: clamp(80px, 7vw, 110px); }
+  .f6 { display: block; top: 6%; left: 40%; --r: -5deg; --duree: 4.1s; --retard: .35s; width: clamp(80px, 7vw, 110px); }
   .barre { padding: 28px 40px; }
   .page { padding: 4vh 40px 80px; }
 }
