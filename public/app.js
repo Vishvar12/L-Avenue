@@ -1117,42 +1117,74 @@ function montrerPret(g) {
   jouerSonPret();
 }
 
-/* Le son « commande prête » : un petit carillon fabriqué par le navigateur (Web Audio, pas de fichier à charger).
-   Un navigateur ne joue un son qu'après un geste du client : on prépare donc le son au premier clic. */
-let contexteSon = null;
-function preparerSon() {
-  const Contexte = window.AudioContext || window.webkitAudioContext;
-  if (!Contexte) { return; }
-  if (contexteSon === null) { contexteSon = new Contexte(); }
-  if (contexteSon.state === 'suspended') { contexteSon.resume(); }
-}
-document.addEventListener('pointerdown', preparerSon, { once: true });
-document.addEventListener('keydown', preparerSon, { once: true });
+/* Le son « commande prête » : un petit carillon fabriqué ici en fichier WAV (rien à charger).
+   Sur téléphone, le son ne part que si le client a touché l'écran avant : on « débloque » donc le son
+   au premier toucher. On utilise un lecteur audio (comme une musique) et non le Web Audio, que le
+   bouton silencieux de l'iPhone coupe. */
+let sonPret = null;
+let sonDebloque = false;
 
-function jouerNote(frequence, debut, duree) {
-  const osc = contexteSon.createOscillator();
-  const volume = contexteSon.createGain();
-  osc.type = 'sine';
-  osc.frequency.value = frequence;
-  // Attaque rapide puis extinction douce, comme une clochette
-  volume.gain.setValueAtTime(0.0001, debut);
-  volume.gain.exponentialRampToValueAtTime(0.35, debut + 0.02);
-  volume.gain.exponentialRampToValueAtTime(0.0001, debut + duree);
-  osc.connect(volume);
-  volume.connect(contexteSon.destination);
-  osc.start(debut);
-  osc.stop(debut + duree + 0.05);
+function fabriquerCarillon() {
+  const taux = 22050;
+  const nb = Math.floor(taux * 2.4);
+  const octets = new Uint8Array(44 + nb * 2);
+  const vue = new DataView(octets.buffer);
+  function ecrire(position, texte) {
+    for (let i = 0; i < texte.length; i++) { vue.setUint8(position + i, texte.charCodeAt(i)); }
+  }
+  // L'en-tête d'un fichier WAV : mono, 16 bits
+  ecrire(0, 'RIFF'); vue.setUint32(4, 36 + nb * 2, true); ecrire(8, 'WAVE'); ecrire(12, 'fmt ');
+  vue.setUint32(16, 16, true); vue.setUint16(20, 1, true); vue.setUint16(22, 1, true);
+  vue.setUint32(24, taux, true); vue.setUint32(28, taux * 2, true); vue.setUint16(32, 2, true); vue.setUint16(34, 16, true);
+  ecrire(36, 'data'); vue.setUint32(40, nb * 2, true);
+
+  const notes = [1046.5, 1318.5, 1568, 2093];   // do, mi, sol, do : un accord qui monte, joué deux fois
+  for (let i = 0; i < nb; i++) {
+    const t = i / taux;
+    let valeur = 0;
+    for (let fois = 0; fois < 2; fois++) {
+      for (let k = 0; k < notes.length; k++) {
+        const d = t - (0.1 + fois * 0.9 + k * 0.12);   // les 0,1 premières secondes restent muettes
+        if (d >= 0 && d < 0.7) {
+          // Attaque rapide puis extinction douce, comme une clochette
+          valeur += Math.sin(2 * Math.PI * notes[k] * d) * Math.exp(-6 * d) * Math.min(1, d / 0.01);
+        }
+      }
+    }
+    valeur = valeur * 0.3;
+    if (valeur > 1) { valeur = 1; }
+    if (valeur < -1) { valeur = -1; }
+    vue.setInt16(44 + i * 2, Math.round(valeur * 32767), true);
+  }
+  return URL.createObjectURL(new Blob([octets], { type: 'audio/wav' }));
+}
+
+// À chaque toucher de l'écran tant que le son n'est pas débloqué (le premier suffit en général)
+function preparerSon() {
+  if (sonDebloque) { return; }
+  if (sonPret === null) {
+    sonPret = new Audio(fabriquerCarillon());
+    sonPret.preload = 'auto';
+  }
+  const essai = sonPret.play();
+  if (essai) {
+    essai.then(function () {
+      sonPret.pause();
+      sonPret.currentTime = 0;
+      sonDebloque = true;
+    }).catch(function () { /* pas encore autorisé : le prochain toucher réessaiera */ });
+  }
+}
+const GESTES_SON = ['click', 'touchend', 'keydown'];
+for (let i = 0; i < GESTES_SON.length; i++) {
+  document.addEventListener(GESTES_SON[i], preparerSon);
 }
 
 function jouerSonPret() {
-  if (contexteSon === null) { return; }
-  const t = contexteSon.currentTime;
-  const notes = [1046.5, 1318.5, 1568, 2093];  // do, mi, sol, do : un accord qui monte
-  for (let fois = 0; fois < 2; fois++) {
-    for (let i = 0; i < notes.length; i++) {
-      jouerNote(notes[i], t + fois * 0.9 + i * 0.12, 0.6);
-    }
-  }
+  if (sonPret === null) { return; }
+  sonPret.currentTime = 0;
+  const essai = sonPret.play();
+  if (essai) { essai.catch(function () { /* le navigateur refuse : l'écran et la vibration restent */ }); }
 }
 
 function fermerPret() {
