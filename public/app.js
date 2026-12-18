@@ -1,7 +1,7 @@
 /* =========================================================
    L'AVENUE · maquette branchée sur l'API
    - les menus viennent de GET /api/stands/{id}/menu
-   - les filtres veggie, vegan, ≤ 10 € et sans gluten appellent GET /api/menus
+   - les filtres veggie, vegan, ≤ 11 € et sans gluten appellent GET /api/menus
    - le paiement envoie POST /api/orders
    - le suivi interroge GET /api/orders/{code} toutes les 5 secondes (polling)
    - la Formule L'Avenue (−2 €) suit la règle de formule.js, chargé avant ce fichier
@@ -359,7 +359,7 @@ function adresseMenu(r) {
     adresse = API + '/menus?stand=' + r.id + '&label=vegan';
   }
   if (etat.filtre === 'petitprix') {
-    adresse = API + '/menus?stand=' + r.id + '&max_price=10';
+    adresse = API + '/menus?stand=' + r.id + '&max_price=11';
   }
   // Sans gluten : on utilise le label calculé par l'API (case « sans gluten » de la base).
   // Il est plus prudent que la liste d'allergènes : la sauce soja ou le miso peuvent contenir des traces.

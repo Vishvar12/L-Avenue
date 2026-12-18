@@ -138,7 +138,7 @@ function versionVisible(v) {
   if (site.filtre === 'veggie') { return v.regime === 'veggie' || v.regime === 'vegan'; }
   if (site.filtre === 'vegan') { return v.regime === 'vegan'; }
   if (site.filtre === 'sansgluten') { return contient(v.labels, 'sans_gluten'); }
-  if (site.filtre === 'petitprix') { return v.prix <= 10; }
+  if (site.filtre === 'petitprix') { return v.prix <= 11; }
   return true;
 }
 
